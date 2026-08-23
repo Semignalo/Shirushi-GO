@@ -37,7 +37,7 @@ function populateCopy() {
   const fieldsEl = document.querySelector('[data-rsvp-fields]')
   fieldsEl.innerHTML = Array.from({ length: rsvp.nameCount }, (_, i) => `
     <div class="rsvp-field">
-      <label for="rsvp-name-${i}">Nama</label>
+      <label for="rsvp-name-${i}">Nama Tamu ${i + 1}</label>
       <input id="rsvp-name-${i}" name="name-${i}" type="text" autocomplete="off" />
     </div>
   `).join('')
@@ -50,6 +50,8 @@ function initCoverGate() {
   const cover = document.getElementById('cover')
   const bgm = document.getElementById('bgm')
   const soundToggle = document.getElementById('sound-toggle')
+  const iconOn = soundToggle.querySelector('[data-icon-on]')
+  const iconOff = soundToggle.querySelector('[data-icon-off]')
 
   cover.addEventListener('click', () => {
     cover.classList.add('is-open')
@@ -61,7 +63,9 @@ function initCoverGate() {
 
   soundToggle.addEventListener('click', () => {
     bgm.muted = !bgm.muted
-    soundToggle.textContent = bgm.muted ? '✕' : '♪'
+    iconOn.toggleAttribute('hidden', bgm.muted)
+    iconOff.toggleAttribute('hidden', !bgm.muted)
+    soundToggle.setAttribute('aria-label', bgm.muted ? 'Unmute music' : 'Mute music')
   })
 }
 
@@ -104,6 +108,7 @@ function initPanelObserver() {
   const panels = Array.from(document.querySelectorAll('.panel'))
   const dotButtons = Array.from(document.querySelectorAll('#dots button'))
   const revealed = new WeakSet()
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
@@ -117,11 +122,15 @@ function initPanelObserver() {
         if (!revealed.has(panel)) {
           revealed.add(panel)
           const items = panel.querySelectorAll('[data-reveal]')
-          gsap.fromTo(
-            items,
-            { opacity: 0, y: 28 },
-            { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out', stagger: 0.12 }
-          )
+          if (prefersReducedMotion) {
+            gsap.set(items, { opacity: 1, y: 0 })
+          } else {
+            gsap.fromTo(
+              items,
+              { opacity: 0, y: 28 },
+              { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out', stagger: 0.12 }
+            )
+          }
         }
       }
     })
@@ -187,8 +196,32 @@ function initRsvpForm() {
   })
 }
 
+/* ---------------------------------------------------------
+   Hero background video — loops muted, skipped under
+   prefers-reduced-motion, paused while hero is off-screen
+--------------------------------------------------------- */
+function initHeroVideo() {
+  const video = document.querySelector('.hero-media video')
+  if (!video) return
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+  const tryPlay = () => video.play().catch(() => { /* autoplay blocked until user interacts */ })
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) tryPlay()
+      else video.pause()
+    })
+  }, { threshold: 0.1 })
+  observer.observe(document.getElementById('hero'))
+
+  document.getElementById('cover').addEventListener('click', tryPlay, { once: true })
+}
+
 populateCopy()
 initCoverGate()
 initCountdown()
 initPanelObserver()
 initRsvpForm()
+initHeroVideo()
