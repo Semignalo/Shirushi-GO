@@ -14,6 +14,10 @@
   --serif: 'Noto Serif', Georgia, 'Times New Roman', serif;
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --display: 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --wordmark: 'Fraunces', var(--serif);
+
+  --brand-green: #3f6b39;
+  --paper: #f1ede2;
 
   --ease: cubic-bezier(.22, 1, .36, 1);
   --panel-max: 520px;
@@ -36,7 +40,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin: 0; text-wrap: 
 p { margin: 0; }
 button { font-family: var(--sans); cursor: pointer; touch-action: manipulation; }
 a { touch-action: manipulation; }
-button, .rsvp-field input, #dots button {
+button {
   transition: transform .2s var(--ease), background .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease);
 }
 button:active { transform: scale(.97); }
@@ -45,7 +49,6 @@ button:active { transform: scale(.97); }
   outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
-.rsvp-field input:focus-visible { outline-offset: 0; }
 
 /* Fixed, pointer-events-none grain layer so flat gradients don't read as
    digitally sterile. Never applied to a scrolling element (repaint cost). */
@@ -80,82 +83,24 @@ body::after {
   transform: scale(1.1);
 }
 
-
-/* ==========================================================
-   DOT NAV
-   ========================================================== */
-
-#dots {
-  position: fixed;
-  top: 50%;
-  right: max(16px, calc((100vw - var(--panel-max)) / 2 + 16px));
-  transform: translateY(-50%);
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  /* Small frosted pill so the white dots keep enough contrast whether
-     they're sitting over dark #hero or the cream sections after it. */
-  padding: 8px 5px;
-  border-radius: 999px;
-  background: rgba(11, 31, 22, .28);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-#dots button {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  background: transparent;
-}
-#dots button::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .6);
-  background: transparent;
-  transform: translate(-50%, -50%);
-  transition: background .3s var(--ease), transform .3s var(--ease);
-}
-#dots button.is-active::before {
-  background: var(--white);
-  transform: translate(-50%, -50%) scale(1.3);
-}
-
 /* ==========================================================
    STAGE / SECTIONS — one continuous scrollable document, plain
    free scroll, no snapping of any kind, no per-section grouping.
-   #hero (.panel) is the one exception: a deliberate full-viewport
-   cover intro. Everything after it (.section — about/works/rsvp/
-   experiment) just flows naturally one after another like a normal
-   page, sized by its own content, sharing this one background —
-   there's no independent scroll container or box per section for
-   scrollTop to ever get corrected against. dot-nav / keyboard
-   paging use scrollIntoView for a deliberate jump; everything else
-   is exactly wherever the user scrolls it.
+   #hero (.panel) is a deliberate full-viewport cover intro; new
+   sections appended after it will flow naturally one after another
+   like a normal page, sized by their own content.
    ========================================================== */
 #stage {
   position: relative;
   z-index: 1;
   max-width: var(--panel-max);
   margin: 0 auto;
-  height: 100vh;
-  height: 100dvh;
-  overflow-y: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
-  /* Cream everywhere after Hero — About/Works/RSVP/Experiment share this
-     one light backdrop (Works and RSVP don't set their own, so this is
-     what they get). #hero overrides back to dark on its own. */
   background: var(--cream);
   box-shadow: 0 0 60px rgba(0, 0, 0, .5);
 }
-#stage::-webkit-scrollbar { display: none; }
 
 .panel {
   position: relative;
@@ -163,17 +108,6 @@ body::after {
   height: 100vh;
   height: 100dvh;
   display: flex;
-}
-
-.section {
-  position: relative;
-  z-index: 0;
-  display: flex;
-}
-
-[data-reveal] {
-  opacity: 0;
-  transform: translateY(28px);
 }
 
 /* ==========================================================
@@ -269,384 +203,84 @@ body::after {
 }
 
 /* ==========================================================
-   2. ABOUT — a botanical photo bleeds off the right edge (soft-
-   masked, not a hard-edged card) below a short editorial block.
-   The eyebrow / accent-bar / serif title treatment is the same
-   system Hero uses, not a one-off component, so this section
-   reads as part of the site rather than a bolted-on template.
+   2. INTRO — brand banner directly under the hero. Mobile:
+   text stacks, art bleeds off the left/right edges beneath it.
+   ≥900px switches to the absolute-positioned banner composition
+   (wordmark right, orchid left, dried leaf bottom-right).
    ========================================================== */
-#about {
-  flex-direction: column;
-  color: var(--ink);
-}
-
-.about-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: max(56px, env(safe-area-inset-top)) var(--pad) max(56px, env(safe-area-inset-bottom));
-}
-
-.about-content { display: flex; flex-direction: column; flex: 0 0 auto; gap: 16px; }
-
-.eyebrow {
-  display: block;
-  font-weight: 600;
-  font-size: .72rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-
-.about-title-block { position: relative; padding-left: 20px; }
-.about-title {
-  display: flex;
-  flex-direction: column;
-  font-family: var(--serif);
-  font-weight: 300;
-  font-size: clamp(2.2rem, 10vw, 2.8rem);
-  line-height: 1.05;
-  letter-spacing: -.01em;
-  color: var(--green-800);
-}
-.about-body {
-  font-size: .92rem;
-  line-height: 1.6;
-  color: var(--green-700);
-  max-width: 38ch;
-}
-
-/* The photo: sits below the copy, sized by viewport height (not a
-   flex-grow "soak up remaining space" — that needed a fixed-height
-   parent, which #about no longer has now that sections flow freely
-   instead of each being locked to exactly one screen). It's widened
-   past its own box and nudged right, with a mask fading the left
-   edge to transparent, so it reads as bleeding in from the corner
-   rather than sitting in a contained box. */
-.about-bleed {
-  height: 56vh;
-  margin-right: calc(var(--pad) * -1);
-  overflow: hidden;
-}
-.about-bleed img {
-  width: 118%;
-  height: 100%;
-  margin-left: 18%;
-  object-fit: cover;
-  object-position: 65% 40%;
-  filter: saturate(1.05);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
-}
-
-/* ==========================================================
-   3. OUR WORKS
-   ========================================================== */
-#works {
-  align-items: flex-start;
-  padding: max(72px, env(safe-area-inset-top)) var(--pad) max(72px, env(safe-area-inset-bottom));
-  color: var(--ink);
-}
-.works-content { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 18px; width: 100%; }
-.works-kicker {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 1.05rem;
-  color: var(--gold);
-}
-.works-content h2 {
-  font-size: clamp(2.8rem, 13vw, 3.4rem);
-  line-height: 1;
-  color: var(--green-800);
-}
-.works-body { font-size: .95rem; line-height: 1.65; color: var(--green-700); max-width: 42ch; }
-.works-location {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: .95rem;
-  color: var(--green-600);
-  margin-top: 12px;
-}
-
-/* ==========================================================
-   4. RSVP
-   ========================================================== */
-#rsvp {
-  align-items: flex-start;
-  padding: max(60px, env(safe-area-inset-top)) var(--pad) max(48px, env(safe-area-inset-bottom));
-  color: var(--ink);
-}
-.rsvp-leaf { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.rsvp-leaf img {
-  position: absolute;
-  right: -8%;
-  bottom: -6%;
-  /* Sized by height (vh, not a px cap — a fixed max-height falls short of
-     covering wider/taller viewports once scaled up for the full-zoom
-     state below, leaving a bare edge of the source image visible) rather
-     than width: the source photo is a tall, narrow leaf (~1:2.7).
-     Constraining by width instead would make it taller than the panel
-     itself, pushing its top edge above #rsvp's own box — where the panel's
-     overflow-y:auto (needed as a short-viewport scroll fallback) would
-     clip it, cutting the leaf off in a hard line at the works/rsvp
-     boundary instead of it reading as a clean corner bleed. */
-  height: 86vh;
-  width: auto;
-  filter: saturate(1.05);
-}
-.rsvp-content { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; gap: 8px; }
-[data-rsvp-reveal] { opacity: 0; transform: translateY(24px); }
-.rsvp-content h2 { font-size: clamp(2.4rem, 11vw, 3rem); font-weight: 400; color: var(--green-800); }
-.rsvp-note {
-  font-size: .95rem;
-  line-height: 1.55;
-  color: var(--green-700);
-  max-width: 38ch;
-  margin-bottom: 8px;
-}
-
-.rsvp-form { display: flex; flex-direction: column; gap: 26px; max-width: 420px; margin-top: 20px; }
-.rsvp-fields { display: flex; flex-direction: column; gap: 22px; }
-.rsvp-field { display: flex; flex-direction: column; gap: 8px; }
-.rsvp-field label {
-  font-size: .78rem;
-  letter-spacing: .04em;
-  color: var(--green-600);
-}
-.rsvp-field input {
-  border: none;
-  border-bottom: 1px solid rgba(15, 46, 32, .25);
-  border-radius: 0;
-  padding: 8px 2px;
-  font-size: 1.05rem;
-  font-family: var(--serif);
-  background: transparent;
-  color: var(--ink);
-  outline: none;
-}
-.rsvp-field input:focus { border-bottom-color: var(--gold); }
-
-.rsvp-submit-row { display: flex; align-items: center; gap: 20px; }
-.rsvp-form button[type="submit"] {
-  padding: 13px 36px;
-  border: 1px solid rgba(15, 46, 32, .5);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink);
-  font-size: .9rem;
-  letter-spacing: .04em;
-}
-.rsvp-form button[type="submit"]:hover { background: var(--green-800); color: var(--white); border-color: var(--green-800); }
-.rsvp-form button[disabled] { opacity: .6; pointer-events: none; }
-
-.rsvp-status {
-  font-size: .82rem;
-  min-height: 1.2em;
-  color: var(--green-700);
-}
-
-/* ---- Location map — sits at the bottom of RSVP, a small glass
-   card that expands to real OSM tiles on click/tap. ---- */
-.location-map {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 420px;
-  margin-top: 28px;
-  cursor: pointer;
-  user-select: none;
-}
-.location-map-card {
+#intro {
   position: relative;
   overflow: hidden;
-  border-radius: 16px;
-  border: 1px solid rgba(15, 46, 32, .12);
-  background: rgba(255, 255, 255, .96);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 8px 24px rgba(11, 31, 22, .18);
+  background: var(--paper);
+  color: var(--brand-green);
+  padding: 40px var(--pad) 0;
 }
-.location-map-sheen {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(135deg, rgba(255, 255, 255, .5) 0%, transparent 40%, rgba(15, 46, 32, .04) 100%);
-}
-
-.location-map-tiles-wrap { position: absolute; inset: 0; pointer-events: none; }
-.location-map-tiles { position: absolute; inset: 0; overflow: hidden; }
-.location-map-tiles-grid { position: absolute; width: 768px; height: 768px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-.location-map-tile { position: absolute; width: 256px; height: 256px; display: block; }
-.location-map-loading { position: absolute; inset: 0; background: rgba(15, 46, 32, .06); animation: location-pulse 1.6s ease-in-out infinite; }
-@keyframes location-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
-
-.location-map-marker { position: absolute; top: 50%; left: 50%; z-index: 2; transform: translate(-50%, -50%); filter: drop-shadow(0 2px 6px rgba(15, 46, 32, .35)); }
-
-.location-map-fade-top {
-  position: absolute; inset: 0 0 auto 0; height: 34%; z-index: 1;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .85) 0%, transparent 100%);
-}
-.location-map-fade-bottom {
-  position: absolute; inset: auto 0 0 0; height: 40%; z-index: 1;
-  background: linear-gradient(0deg, rgba(255, 255, 255, .9) 0%, transparent 100%);
-}
-
-.location-map-cta {
-  position: absolute;
-  z-index: 3;
-  right: 12px;
-  bottom: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: var(--green-800);
-  color: var(--white);
-  font-family: var(--sans);
-  font-size: .72rem;
-  font-weight: 600;
-  letter-spacing: -.01em;
-  text-decoration: none;
-  pointer-events: auto;
-  box-shadow: 0 4px 12px rgba(11, 31, 22, .25);
-}
-.location-map-cta:hover { background: var(--green-700); }
-
-.location-map-content {
+.intro-top {
   position: relative;
   z-index: 2;
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
   justify-content: space-between;
-  height: 100%;
-  padding: 16px;
+  gap: 12px;
 }
-.location-map-icon { flex: none; }
-.location-map-labels { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
-.location-map-title {
-  font-family: var(--sans);
-  font-size: .92rem;
-  font-weight: 600;
-  letter-spacing: -.01em;
-  color: var(--green-800);
+.intro-eyebrow,
+.intro-handle {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: .68rem;
+  letter-spacing: .08em;
+  white-space: nowrap;
 }
-.location-map-coords {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: .74rem;
-  color: rgba(15, 46, 32, .6);
-}
-.location-map-underline {
-  height: 1px;
-  transform-origin: left;
-  background: linear-gradient(90deg, var(--gold) 0%, rgba(163, 146, 74, .3) 60%, transparent 100%);
-}
-
-/* ==========================================================
-   5. EXPERIMENT — test-only section, not part of the real
-   invitation flow. Replicates an IG-story template: badge,
-   date, rounded-display title/body centered over a cream
-   canvas, leaf photo bleeding in from the bottom-right corner.
-   ========================================================== */
-#experiment {
-  flex-direction: column;
-  color: var(--green-800);
-}
-.exp-bleed {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.exp-bleed img {
-  position: absolute;
-  right: -4%;
-  bottom: -5%;
-  width: 34%;
-  max-width: 180px;
-  transform: rotate(-14deg);
-  filter: saturate(1.08) drop-shadow(0 10px 20px rgba(15, 46, 32, .18));
-}
-
-.exp-inner {
+.intro-art {
   position: relative;
   z-index: 1;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  padding: max(36px, env(safe-area-inset-top)) var(--pad) max(28px, env(safe-area-inset-bottom));
+  height: 62vw;
+  max-height: 340px;
+  margin-top: 8px;
 }
-
-.exp-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: rgba(15, 46, 32, .55);
-  color: var(--white);
-  font-family: var(--display);
-  font-size: .68rem;
-  font-weight: 700;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-.exp-badge svg { width: 12px; height: 12px; flex: none; }
-
-.exp-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  max-width: 30ch;
-  margin: auto 0;
-}
-.exp-date {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: .82rem;
-  letter-spacing: .02em;
-}
-.exp-title {
-  display: flex;
-  flex-direction: column;
-  font-family: var(--display);
-  font-weight: 800;
-  font-size: clamp(2.1rem, 10vw, 2.6rem);
-  line-height: 1.08;
-}
-.exp-body {
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: .88rem;
-  line-height: 1.65;
-  color: var(--green-700);
-  text-align: center;
-}
-.exp-credit {
-  align-self: flex-start;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-left: 34px;
-  position: relative;
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: .76rem;
-  margin-top: 4px;
-}
-.exp-credit::before {
-  content: '';
+.intro-orchid {
   position: absolute;
-  left: 0;
-  top: 8px;
-  width: 22px;
-  height: 1px;
-  background: var(--green-800);
+  z-index: 2;
+  left: -14%;
+  top: -6%;
+  width: 78%;
+  height: auto;
 }
+.intro-leaf {
+  position: absolute;
+  z-index: 1;
+  left: -20%;
+  bottom: -16%;
+  width: 66%;
+  height: auto;
+  transform: rotate(6deg);
+}
+.intro-copy {
+  position: relative;
+  z-index: 2;
+  margin-top: 4px;
+  padding-bottom: 40px;
+  text-align: right;
+}
+.intro-wordmark {
+  font-family: var(--wordmark);
+  font-weight: 900;
+  font-size: clamp(2.6rem, 15vw, 3.4rem);
+  line-height: .95;
+  color: var(--brand-green);
+}
+.intro-tagline {
+  margin-top: 10px;
+  margin-left: auto;
+  max-width: 32ch;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: .68rem;
+  line-height: 1.5;
+  letter-spacing: .04em;
+  color: var(--brand-green);
+}
+.intro-tagline sup { font-size: .65em; }
 
 /* ==========================================================
    RESPONSIVE — only genuinely narrow phones (<640px) get the
@@ -655,24 +289,15 @@ body::after {
    stacked mobile layout edge-to-edge with no side letterbox;
    ≥900px additionally switches to the two-column desktop layout.
    ========================================================== */
-@media (max-width: 899px) {
-  #dots { display: none; }
-}
-
 @media (min-width: 640px) {
   #backdrop { display: none; }
   #stage { max-width: none; box-shadow: none; }
 }
 
 /* ==========================================================
-   DESKTOP (≥900px) — wide, full-bleed per-section layouts.
-   Photo/content sit side by side instead of stacking, so the
-   page actually fills the viewport instead of leaving a big
-   blurred void on either side of a narrow mobile-width card.
+   DESKTOP (≥900px)
    ========================================================== */
 @media (min-width: 900px) {
-  #dots { display: flex; right: max(28px, env(safe-area-inset-right)); }
-
   /* ---- 1. HERO — same full-bleed photo as mobile, just scaled up ---- */
   #hero { padding: 56px 6vw; }
   .hero-bottom { gap: 26px; }
@@ -685,56 +310,30 @@ body::after {
   .countdown-item small { font-size: 1.4rem; }
   .hero-footer { max-width: 44ch; }
 
-  /* ---- 2. ABOUT — laid out as columns: content left, photo
-     right (full-height, contained rather than bleeding, since
-     there's no screen edge to bleed to on a wide viewport). ---- */
-  .about-inner {
-    flex-direction: row;
-    align-items: stretch;
-    max-width: 1440px;
-    margin: 0 auto;
-    gap: 6vw;
-    padding: 8vh 6vw;
+  /* ---- 2. INTRO — recreate the reference banner composition ---- */
+  #intro {
+    aspect-ratio: 1697 / 1000;
+    height: auto;
+    padding: 4.5% 4.5% 0;
   }
-  .about-content { justify-content: center; flex: 0 0 auto; width: 40%; gap: 24px; }
-  .about-title { font-size: clamp(3.2rem, 5vw, 4.6rem); }
-  .about-body { font-size: 1.05rem; line-height: 1.65; max-width: 42ch; }
-  .about-bleed { min-height: auto; margin-right: 0; border-radius: 4px; }
-  .about-bleed img {
-    width: 100%;
-    height: 100%;
-    margin-left: 0;
-    object-position: 30% 35%;
-    -webkit-mask-image: none;
-    mask-image: none;
+  .intro-eyebrow,
+  .intro-handle { font-size: 1rem; }
+  .intro-art { position: absolute; inset: 0; height: auto; max-height: none; }
+  .intro-orchid { left: 3%; top: 2%; width: 42%; }
+  .intro-leaf { left: -6%; bottom: -4%; width: 44%; transform: rotate(4deg); }
+  .intro-copy {
+    position: absolute;
+    left: 46%;
+    right: 4.5%;
+    top: 18%;
+    z-index: 2;
+    margin-top: 0;
+    padding-bottom: 0;
+    width: auto;
+    text-align: left;
   }
-
-  /* ---- 3. OUR WORKS — full-bleed ambient background, oversized
-     single-column type set deep in from the left. Deliberately NOT
-     a left/right split, so it reads differently from About. ---- */
-  #works { align-items: center; padding: 0 12vw; }
-  .works-content { max-width: 640px; gap: 22px; }
-  .works-content h2 { font-size: clamp(3.6rem, 6vw, 5.5rem); }
-  .works-body { font-size: 1.05rem; }
-
-  /* ---- 4. RSVP — vertical, centered, no card, no split.
-     Deliberately a third layout family so About/Works/Rsvp don't
-     all read as the same left-photo/right-content template. ---- */
-  #rsvp { align-items: center; justify-content: center; padding: 0 6vw; }
-  .rsvp-content { align-items: center; max-width: 560px; margin: 0 auto; }
-  .rsvp-content h2 { font-size: clamp(2.6rem, 3.4vw, 3.6rem); text-align: center; }
-  .rsvp-note { text-align: center; }
-  .rsvp-form { width: 100%; }
-
-  /* ---- 5. EXPERIMENT — same centered-story layout, scaled up,
-     leaf bleed enlarged to match the taller viewport. ---- */
-  .exp-inner { padding: 6vh 6vw; gap: 26px; }
-  .exp-badge { font-size: .74rem; padding: 8px 16px; }
-  .exp-copy { max-width: 38ch; gap: 20px; }
-  .exp-date { font-size: .95rem; }
-  .exp-title { font-size: clamp(3rem, 4.5vw, 4rem); }
-  .exp-body { font-size: 1rem; }
-  .exp-bleed img { width: 22%; max-width: 320px; right: -3%; bottom: -4%; }
+  .intro-wordmark { font-size: clamp(3.2rem, 6.5vw, 5.2rem); }
+  .intro-tagline { margin-left: 0; font-size: clamp(.72rem, 1.3vw, .95rem); max-width: none; }
 }
 
 /* ==========================================================
@@ -754,21 +353,5 @@ body::after {
   .countdown-item span,
   .countdown-item small { font-size: 1.05rem; }
   .hero-footer { font-size: .75rem; line-height: 1.3; margin-top: 4px; }
-
-  .about-title { font-size: clamp(1.8rem, 9vw, 2.2rem); }
-
-  .works-content { gap: 10px; }
-  .works-body { font-size: .8rem; }
-
-  #rsvp { padding-top: max(24px, env(safe-area-inset-top)); }
-  .rsvp-content { gap: 14px; }
-  .rsvp-content h2 { font-size: 1.8rem; }
-  .rsvp-form { gap: 16px; margin-top: 10px; }
-  .rsvp-fields { gap: 12px; }
-  .rsvp-field { gap: 4px; }
-  .rsvp-field input { padding: 6px 2px; }
-
-  .exp-inner { gap: 14px; padding-top: max(24px, env(safe-area-inset-top)); }
-  .exp-title { font-size: clamp(1.7rem, 8vw, 2.1rem); }
-  .exp-copy { gap: 10px; }
 }
+
