@@ -6,128 +6,19 @@
   <meta name="theme-color" content="#0F2E20" />
   <title>Shirushi — Grand Opening</title>
   <meta name="description" content="Undangan Grand Opening Shirushi — Plant Experience Store pertama dan terluas di Indonesia." />
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Shirushi — Grand Opening" />
+  <meta property="og:description" content="Undangan Grand Opening Shirushi — Plant Experience Store pertama dan terluas di Indonesia." />
+  <meta property="og:image" content="/images/hero-greenhouse.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
-  <div id="backdrop"></div>
+  <div id="root"></div>
 
-  <!-- Cover gate -->
-  <div id="cover">
-    <img class="cover-logo" src="/logo.png" alt="Shirushi" />
-    <div class="cover-tap">
-      <span class="cover-tap-ring"></span>
-      <span class="cover-tap-label">Ketuk untuk membuka</span>
-    </div>
-  </div>
-
-  <button id="sound-toggle" type="button" aria-label="Mute/unmute music" hidden>
-    <svg data-icon-on viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-    <svg data-icon-off viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m23 9-6 6"/><path d="m17 9 6 6"/></svg>
-  </button>
-  <audio id="bgm" src="/audio/bgm.mp3" loop preload="none"></audio>
-
-  <nav id="dots" aria-label="Navigasi bagian undangan">
-    <button data-target="hero" aria-label="Hero"></button>
-    <button data-target="about" aria-label="About"></button>
-    <button data-target="works" aria-label="Our Works"></button>
-    <button data-target="rsvp" aria-label="RSVP"></button>
-  </nav>
-
-  <main id="stage">
-    <!-- 1. Hero -->
-    <section id="hero" class="panel">
-      <div class="hero-media" aria-hidden="true">
-        <video muted loop playsinline preload="auto" poster="/images/hero-video-poster.jpg">
-          <source src="/video/hero-bg.mp4" type="video/mp4" />
-        </video>
-      </div>
-
-      <div class="hero-top">
-        <div class="hero-date" data-reveal>
-          <span data-day></span>
-          <span data-month></span>
-          <span data-year></span>
-        </div>
-        <img class="hero-logo" src="/logo.png" alt="Shirushi" data-reveal />
-      </div>
-
-      <div class="hero-bottom">
-        <div class="hero-title-block" data-reveal>
-          <span class="accent-bar"></span>
-          <h1 data-title></h1>
-        </div>
-        <p class="hero-quote" data-reveal data-quote></p>
-
-        <div class="countdown" data-reveal>
-          <div class="countdown-item"><span data-cd="days">00</span><small>d</small></div>
-          <div class="countdown-item"><span data-cd="hours">00</span><small>h</small></div>
-          <div class="countdown-item"><span data-cd="minutes">00</span><small>m</small></div>
-          <div class="countdown-item"><span data-cd="seconds">00</span><small>s</small></div>
-        </div>
-
-        <p class="hero-footer" data-reveal data-footer></p>
-      </div>
-    </section>
-
-    <!-- 2. About -->
-    <section id="about" class="panel">
-      <div class="about-inner">
-        <h2 class="about-title" data-reveal data-about-title></h2>
-        <p class="about-tagline" data-reveal data-about-tagline></p>
-
-        <div class="about-content">
-          <div class="about-text">
-            <span class="eyebrow" data-reveal data-about-eyebrow></span>
-            <div class="rental-card-stack" data-reveal>
-              <div class="rental-card rental-card--back"></div>
-              <div class="rental-card rental-card--front">
-                <h3 data-about-card-title></h3>
-                <p data-about-card-body></p>
-              </div>
-            </div>
-            <p class="about-footer" data-reveal data-about-footer></p>
-          </div>
-          <div class="about-image" data-reveal>
-            <img src="https://picsum.photos/seed/shirushi-about/900/1400" alt="" loading="lazy" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. Our Works -->
-    <section id="works" class="panel">
-      <div class="works-bg">
-        <img src="https://picsum.photos/seed/shirushi-works/1200/1900" alt="" loading="lazy" />
-      </div>
-      <div class="works-content">
-        <h2 data-reveal data-works-title></h2>
-        <div class="works-tags" data-reveal data-works-tags></div>
-        <div class="works-project" data-reveal>
-          <h3 data-works-project-title></h3>
-          <p data-works-project-body></p>
-          <p class="works-location">- <span data-works-location></span></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. RSVP -->
-    <section id="rsvp" class="panel">
-      <div class="rsvp-bg">
-        <img src="https://picsum.photos/seed/shirushi-rsvp/1200/1900" alt="" loading="lazy" />
-      </div>
-      <div class="rsvp-content">
-        <h2 data-reveal data-rsvp-title></h2>
-        <form id="rsvp-form" class="rsvp-card" data-reveal>
-          <div class="rsvp-fields" data-rsvp-fields></div>
-          <button type="submit" data-rsvp-submit></button>
-          <p class="rsvp-status" id="rsvp-status" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    </section>
-  </main>
-
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@
 
   --serif: 'Noto Serif', Georgia, 'Times New Roman', serif;
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --display: 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   --ease: cubic-bezier(.22, 1, .36, 1);
   --panel-max: 520px;
@@ -28,18 +29,36 @@ html, body {
   color: var(--white);
   background: var(--green-900);
   -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
 }
 img { max-width: 100%; display: block; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin: 0; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin: 0; text-wrap: balance; }
 p { margin: 0; }
 button { font-family: var(--sans); cursor: pointer; touch-action: manipulation; }
 a { touch-action: manipulation; }
+button, .rsvp-field input, #dots button {
+  transition: transform .2s var(--ease), background .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease);
+}
+button:active { transform: scale(.97); }
 
 :focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
 .rsvp-field input:focus-visible { outline-offset: 0; }
+
+/* Fixed, pointer-events-none grain layer so flat gradients don't read as
+   digitally sterile. Never applied to a scrolling element (repaint cost). */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: .05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -61,92 +80,10 @@ a { touch-action: manipulation; }
   transform: scale(1.1);
 }
 
-/* ==========================================================
-   COVER GATE
-   ========================================================== */
-#cover {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12vh;
-  background: radial-gradient(120% 100% at 50% 20%, var(--green-700) 0%, var(--green-900) 70%);
-  transition: opacity .9s var(--ease), visibility .9s var(--ease);
-}
-#cover.is-open {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-.cover-logo {
-  width: 120px;
-  opacity: .95;
-  animation: float 5s ease-in-out infinite;
-}
-.cover-tap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  background: none;
-  border: none;
-  color: var(--white);
-}
-.cover-tap-ring {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .6);
-  position: relative;
-}
-.cover-tap-ring::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .6);
-  animation: pulse-ring 2.2s ease-out infinite;
-}
-.cover-tap-label {
-  font-size: .8rem;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-  opacity: .85;
-}
-@keyframes pulse-ring {
-  0% { transform: scale(1); opacity: .8; }
-  100% { transform: scale(1.9); opacity: 0; }
-}
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
 
 /* ==========================================================
-   SOUND TOGGLE + DOT NAV
+   DOT NAV
    ========================================================== */
-#sound-toggle {
-  position: fixed;
-  top: max(18px, env(safe-area-inset-top));
-  right: max(18px, env(safe-area-inset-right));
-  z-index: 40;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .35);
-  background: rgba(0, 0, 0, .25);
-  color: var(--white);
-  backdrop-filter: blur(6px);
-}
-#sound-toggle svg { width: 18px; height: 18px; }
-#sound-toggle[hidden],
-#sound-toggle svg[hidden] { display: none; }
 
 #dots {
   position: fixed;
@@ -157,6 +94,13 @@ a { touch-action: manipulation; }
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* Small frosted pill so the white dots keep enough contrast whether
+     they're sitting over dark #hero or the cream sections after it. */
+  padding: 8px 5px;
+  border-radius: 999px;
+  background: rgba(11, 31, 22, .28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 #dots button {
   position: relative;
@@ -185,7 +129,16 @@ a { touch-action: manipulation; }
 }
 
 /* ==========================================================
-   STAGE / SCROLL-SNAP PANELS
+   STAGE / SECTIONS — one continuous scrollable document, plain
+   free scroll, no snapping of any kind, no per-section grouping.
+   #hero (.panel) is the one exception: a deliberate full-viewport
+   cover intro. Everything after it (.section — about/works/rsvp/
+   experiment) just flows naturally one after another like a normal
+   page, sized by its own content, sharing this one background —
+   there's no independent scroll container or box per section for
+   scrollTop to ever get corrected against. dot-nav / keyboard
+   paging use scrollIntoView for a deliberate jump; everything else
+   is exactly wherever the user scrolls it.
    ========================================================== */
 #stage {
   position: relative;
@@ -196,7 +149,10 @@ a { touch-action: manipulation; }
   height: 100dvh;
   overflow-y: auto;
   overflow-x: hidden;
-  scroll-snap-type: y mandatory;
+  /* Cream everywhere after Hero — About/Works/RSVP/Experiment share this
+     one light backdrop (Works and RSVP don't set their own, so this is
+     what they get). #hero overrides back to dark on its own. */
+  background: var(--cream);
   box-shadow: 0 0 60px rgba(0, 0, 0, .5);
 }
 #stage::-webkit-scrollbar { display: none; }
@@ -206,25 +162,18 @@ a { touch-action: manipulation; }
   z-index: 0;
   height: 100vh;
   height: 100dvh;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
   display: flex;
-  background: var(--green-800);
 }
-.panel::-webkit-scrollbar { display: none; }
+
+.section {
+  position: relative;
+  z-index: 0;
+  display: flex;
+}
 
 [data-reveal] {
   opacity: 0;
   transform: translateY(28px);
-}
-.panel.in-view [data-reveal] {
-  animation: reveal .9s var(--ease) forwards;
-}
-@keyframes reveal {
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ==========================================================
@@ -252,7 +201,8 @@ a { touch-action: manipulation; }
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, .42) 68%, rgba(0, 0, 0, .72) 100%);
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, .16) 0%, rgba(0, 0, 0, .16) 40%, rgba(0, 0, 0, .58) 62%, rgba(0, 0, 0, .9) 100%);
 }
 .hero-top {
   display: flex;
@@ -269,27 +219,27 @@ a { touch-action: manipulation; }
 .hero-date span:nth-child(1)::after { content: ' '; }
 .hero-logo { width: 46px; opacity: .95; }
 
-.hero-bottom { display: flex; flex-direction: column; gap: 12px; }
-.hero-title-block { position: relative; }
+.hero-bottom { display: flex; flex-direction: column; gap: 14px; max-width: 620px; }
+.hero-title-block { position: relative; padding-left: 20px; }
 .accent-bar {
   position: absolute;
-  left: -4px;
-  top: 2%;
-  width: 40%;
-  height: 96%;
-  background: linear-gradient(90deg, var(--gold), rgba(163, 146, 74, 0));
-  opacity: .85;
-  z-index: 0;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--gold);
+  opacity: .9;
 }
 .hero-title-block h1 {
   position: relative;
   z-index: 1;
   font-family: var(--serif);
-  font-size: clamp(2.1rem, 9vw, 2.6rem);
-  line-height: 1.08;
+  font-size: clamp(2.3rem, 10vw, 2.9rem);
+  line-height: 1.05;
   font-weight: 300;
-  white-space: pre-line;
+  letter-spacing: -.01em;
 }
+.hero-title-line { display: inline-block; }
 .hero-quote {
   font-size: .85rem;
   line-height: 1.5;
@@ -307,6 +257,7 @@ a { touch-action: manipulation; }
 .countdown-item small {
   font-size: 1.15rem;
   font-style: normal;
+  font-variant-numeric: tabular-nums;
   opacity: 1;
 }
 .hero-footer {
@@ -318,196 +269,399 @@ a { touch-action: manipulation; }
 }
 
 /* ==========================================================
-   2. ABOUT
+   2. ABOUT — a botanical photo bleeds off the right edge (soft-
+   masked, not a hard-edged card) below a short editorial block.
+   The eyebrow / accent-bar / serif title treatment is the same
+   system Hero uses, not a one-off component, so this section
+   reads as part of the site rather than a bolted-on template.
    ========================================================== */
 #about {
   flex-direction: column;
-  background: var(--cream);
   color: var(--ink);
-  padding: max(48px, env(safe-area-inset-top)) 0 max(40px, env(safe-area-inset-bottom));
-  justify-content: flex-start;
-  gap: 6vh;
 }
-.about-inner { display: flex; flex-direction: column; gap: 6vh; padding: 0 var(--pad); }
-.about-title {
-  font-size: clamp(2.2rem, 10vw, 2.8rem);
-  text-align: center;
-  color: var(--green-800);
+
+.about-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: max(56px, env(safe-area-inset-top)) var(--pad) max(56px, env(safe-area-inset-bottom));
 }
-.about-tagline {
-  text-align: center;
-  font-size: 1.05rem;
-  color: var(--green-700);
-  max-width: 26ch;
-  margin: 0 auto;
-}
-.about-content { display: flex; flex-direction: column; gap: 28px; }
+
+.about-content { display: flex; flex-direction: column; flex: 0 0 auto; gap: 16px; }
+
 .eyebrow {
   display: block;
-  font-weight: 700;
-  font-size: .78rem;
-  letter-spacing: .04em;
+  font-weight: 600;
+  font-size: .72rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.about-title-block { position: relative; padding-left: 20px; }
+.about-title {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(2.2rem, 10vw, 2.8rem);
+  line-height: 1.05;
+  letter-spacing: -.01em;
   color: var(--green-800);
-  margin-bottom: 14px;
 }
-.rental-card-stack { position: relative; }
-.rental-card {
-  border-radius: 18px;
-  padding: 26px;
-}
-.rental-card--back {
-  position: absolute;
-  inset: 14px -10px auto 14px;
-  height: 78%;
-  background: var(--white);
-  box-shadow: 0 20px 40px rgba(15, 46, 32, .08);
-}
-.rental-card--front {
-  position: relative;
-  background: var(--white);
-  box-shadow: 0 24px 48px rgba(15, 46, 32, .12);
-}
-.rental-card--front h3 {
-  font-size: 1.9rem;
-  color: var(--green-800);
-  margin-bottom: 12px;
-}
-.rental-card--front p {
-  font-size: 1rem;
-  line-height: 1.5;
+.about-body {
+  font-size: .92rem;
+  line-height: 1.6;
   color: var(--green-700);
-  max-width: 26ch;
+  max-width: 38ch;
 }
-.about-footer {
-  font-size: .8rem;
-  line-height: 1.5;
-  color: var(--green-600);
-  margin-top: 20px;
-  max-width: 34ch;
+
+/* The photo: sits below the copy, sized by viewport height (not a
+   flex-grow "soak up remaining space" — that needed a fixed-height
+   parent, which #about no longer has now that sections flow freely
+   instead of each being locked to exactly one screen). It's widened
+   past its own box and nudged right, with a mask fading the left
+   edge to transparent, so it reads as bleeding in from the corner
+   rather than sitting in a contained box. */
+.about-bleed {
+  height: 56vh;
+  margin-right: calc(var(--pad) * -1);
+  overflow: hidden;
 }
-.about-image img {
-  width: 100%;
-  aspect-ratio: 4 / 5;
+.about-bleed img {
+  width: 118%;
+  height: 100%;
+  margin-left: 18%;
   object-fit: cover;
-  filter: sepia(.15) saturate(1.3) hue-rotate(60deg) brightness(.9);
+  object-position: 65% 40%;
+  filter: saturate(1.05);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%);
 }
 
 /* ==========================================================
    3. OUR WORKS
    ========================================================== */
-#works { align-items: flex-end; padding: 0 var(--pad) max(48px, env(safe-area-inset-bottom)); }
-.works-bg { position: absolute; inset: 0; z-index: 0; }
-.works-bg::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(6, 14, 10, .25) 0%, rgba(6, 14, 10, .85) 75%);
+#works {
+  align-items: flex-start;
+  padding: max(72px, env(safe-area-inset-top)) var(--pad) max(72px, env(safe-area-inset-bottom));
+  color: var(--ink);
 }
-.works-bg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: sepia(.2) saturate(1.4) hue-rotate(55deg) brightness(.75) contrast(1.05);
+.works-content { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 18px; width: 100%; }
+.works-kicker {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--gold);
 }
-.works-content { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 20px; width: 100%; }
 .works-content h2 {
-  font-size: clamp(2.4rem, 11vw, 3rem);
-  padding-top: max(60px, env(safe-area-inset-top));
-}
-.works-tags { display: flex; flex-wrap: wrap; gap: 10px; }
-.works-tags span {
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(245, 245, 240, .18);
-  border: 1px solid rgba(255, 255, 255, .25);
-  font-size: .78rem;
-  backdrop-filter: blur(4px);
-}
-.works-tags span:first-child {
-  background: var(--cream);
+  font-size: clamp(2.8rem, 13vw, 3.4rem);
+  line-height: 1;
   color: var(--green-800);
-  font-weight: 600;
-  border-color: transparent;
 }
-.works-project h3 { font-size: 2.2rem; margin-bottom: 10px; }
-.works-project p { font-size: .85rem; line-height: 1.6; color: rgba(255, 255, 255, .8); max-width: 36ch; }
-.works-location { margin-top: 10px; font-size: .85rem; color: rgba(255, 255, 255, .7); }
+.works-body { font-size: .95rem; line-height: 1.65; color: var(--green-700); max-width: 42ch; }
+.works-location {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: .95rem;
+  color: var(--green-600);
+  margin-top: 12px;
+}
 
 /* ==========================================================
    4. RSVP
    ========================================================== */
-#rsvp { align-items: flex-start; padding: max(60px, env(safe-area-inset-top)) var(--pad) max(48px, env(safe-area-inset-bottom)); }
-.rsvp-bg { position: absolute; inset: 0; z-index: 0; }
-.rsvp-bg::after {
-  content: '';
+#rsvp {
+  align-items: flex-start;
+  padding: max(60px, env(safe-area-inset-top)) var(--pad) max(48px, env(safe-area-inset-bottom));
+  color: var(--ink);
+}
+.rsvp-leaf { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.rsvp-leaf img {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(160deg, rgba(6, 14, 10, .55), rgba(6, 14, 10, .9));
+  right: -8%;
+  bottom: -6%;
+  /* Sized by height (vh, not a px cap — a fixed max-height falls short of
+     covering wider/taller viewports once scaled up for the full-zoom
+     state below, leaving a bare edge of the source image visible) rather
+     than width: the source photo is a tall, narrow leaf (~1:2.7).
+     Constraining by width instead would make it taller than the panel
+     itself, pushing its top edge above #rsvp's own box — where the panel's
+     overflow-y:auto (needed as a short-viewport scroll fallback) would
+     clip it, cutting the leaf off in a hard line at the works/rsvp
+     boundary instead of it reading as a clean corner bleed. */
+  height: 86vh;
+  width: auto;
+  filter: saturate(1.05);
 }
-.rsvp-bg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: sepia(.25) saturate(1.5) hue-rotate(60deg) brightness(.55) contrast(1.1);
+.rsvp-content { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+[data-rsvp-reveal] { opacity: 0; transform: translateY(24px); }
+.rsvp-content h2 { font-size: clamp(2.4rem, 11vw, 3rem); font-weight: 400; color: var(--green-800); }
+.rsvp-note {
+  font-size: .95rem;
+  line-height: 1.55;
+  color: var(--green-700);
+  max-width: 38ch;
+  margin-bottom: 8px;
 }
-.rsvp-content { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; gap: 28px; }
-.rsvp-content h2 { font-size: clamp(2.4rem, 11vw, 3rem); font-weight: 800; font-family: var(--sans); }
 
-.rsvp-card {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 28px;
-  border-radius: 20px;
-  background: linear-gradient(160deg, rgba(45, 106, 79, .55), rgba(11, 31, 22, .55));
-  border: 1px solid rgba(255, 255, 255, .12);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 30px 60px rgba(0, 0, 0, .35);
-}
+.rsvp-form { display: flex; flex-direction: column; gap: 26px; max-width: 420px; margin-top: 20px; }
+.rsvp-fields { display: flex; flex-direction: column; gap: 22px; }
 .rsvp-field { display: flex; flex-direction: column; gap: 8px; }
-.rsvp-field label { font-size: .85rem; opacity: .9; }
+.rsvp-field label {
+  font-size: .78rem;
+  letter-spacing: .04em;
+  color: var(--green-600);
+}
 .rsvp-field input {
   border: none;
-  border-radius: 999px;
-  padding: 14px 18px;
-  font-size: .95rem;
-  font-family: var(--sans);
-  background: rgba(255, 255, 255, .85);
+  border-bottom: 1px solid rgba(15, 46, 32, .25);
+  border-radius: 0;
+  padding: 8px 2px;
+  font-size: 1.05rem;
+  font-family: var(--serif);
+  background: transparent;
   color: var(--ink);
   outline: none;
 }
-.rsvp-field input:focus { box-shadow: 0 0 0 3px rgba(163, 146, 74, .6); }
+.rsvp-field input:focus { border-bottom-color: var(--gold); }
 
-.rsvp-card button[type="submit"] {
-  margin-top: 8px;
-  align-self: center;
-  padding: 13px 40px;
-  border: 1px solid rgba(255, 255, 255, .6);
+.rsvp-submit-row { display: flex; align-items: center; gap: 20px; }
+.rsvp-form button[type="submit"] {
+  padding: 13px 36px;
+  border: 1px solid rgba(15, 46, 32, .5);
   border-radius: 999px;
   background: transparent;
-  color: var(--white);
+  color: var(--ink);
   font-size: .9rem;
   letter-spacing: .04em;
-  transition: background .3s var(--ease), color .3s var(--ease);
 }
-.rsvp-card button[type="submit"]:hover { background: var(--white); color: var(--green-800); }
-.rsvp-card button[disabled] { opacity: .6; pointer-events: none; }
+.rsvp-form button[type="submit"]:hover { background: var(--green-800); color: var(--white); border-color: var(--green-800); }
+.rsvp-form button[disabled] { opacity: .6; pointer-events: none; }
 
 .rsvp-status {
-  text-align: center;
   font-size: .82rem;
   min-height: 1.2em;
-  color: #d7e7c8;
+  color: var(--green-700);
+}
+
+/* ---- Location map — sits at the bottom of RSVP, a small glass
+   card that expands to real OSM tiles on click/tap. ---- */
+.location-map {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 28px;
+  cursor: pointer;
+  user-select: none;
+}
+.location-map-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 46, 32, .12);
+  background: rgba(255, 255, 255, .96);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px rgba(11, 31, 22, .18);
+}
+.location-map-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .5) 0%, transparent 40%, rgba(15, 46, 32, .04) 100%);
+}
+
+.location-map-tiles-wrap { position: absolute; inset: 0; pointer-events: none; }
+.location-map-tiles { position: absolute; inset: 0; overflow: hidden; }
+.location-map-tiles-grid { position: absolute; width: 768px; height: 768px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.location-map-tile { position: absolute; width: 256px; height: 256px; display: block; }
+.location-map-loading { position: absolute; inset: 0; background: rgba(15, 46, 32, .06); animation: location-pulse 1.6s ease-in-out infinite; }
+@keyframes location-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+
+.location-map-marker { position: absolute; top: 50%; left: 50%; z-index: 2; transform: translate(-50%, -50%); filter: drop-shadow(0 2px 6px rgba(15, 46, 32, .35)); }
+
+.location-map-fade-top {
+  position: absolute; inset: 0 0 auto 0; height: 34%; z-index: 1;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .85) 0%, transparent 100%);
+}
+.location-map-fade-bottom {
+  position: absolute; inset: auto 0 0 0; height: 40%; z-index: 1;
+  background: linear-gradient(0deg, rgba(255, 255, 255, .9) 0%, transparent 100%);
+}
+
+.location-map-cta {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--green-800);
+  color: var(--white);
+  font-family: var(--sans);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  pointer-events: auto;
+  box-shadow: 0 4px 12px rgba(11, 31, 22, .25);
+}
+.location-map-cta:hover { background: var(--green-700); }
+
+.location-map-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 16px;
+}
+.location-map-icon { flex: none; }
+.location-map-labels { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+.location-map-title {
+  font-family: var(--sans);
+  font-size: .92rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--green-800);
+}
+.location-map-coords {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: .74rem;
+  color: rgba(15, 46, 32, .6);
+}
+.location-map-underline {
+  height: 1px;
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--gold) 0%, rgba(163, 146, 74, .3) 60%, transparent 100%);
 }
 
 /* ==========================================================
-   RESPONSIVE — below 900px the mockup's portrait column runs
-   edge-to-edge as designed. Desktop gets its own wide,
-   two-column layout per section (see block below) instead of
-   just floating the mobile card in the middle of the screen.
+   5. EXPERIMENT — test-only section, not part of the real
+   invitation flow. Replicates an IG-story template: badge,
+   date, rounded-display title/body centered over a cream
+   canvas, leaf photo bleeding in from the bottom-right corner.
+   ========================================================== */
+#experiment {
+  flex-direction: column;
+  color: var(--green-800);
+}
+.exp-bleed {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.exp-bleed img {
+  position: absolute;
+  right: -4%;
+  bottom: -5%;
+  width: 34%;
+  max-width: 180px;
+  transform: rotate(-14deg);
+  filter: saturate(1.08) drop-shadow(0 10px 20px rgba(15, 46, 32, .18));
+}
+
+.exp-inner {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: max(36px, env(safe-area-inset-top)) var(--pad) max(28px, env(safe-area-inset-bottom));
+}
+
+.exp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(15, 46, 32, .55);
+  color: var(--white);
+  font-family: var(--display);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.exp-badge svg { width: 12px; height: 12px; flex: none; }
+
+.exp-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 30ch;
+  margin: auto 0;
+}
+.exp-date {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: .82rem;
+  letter-spacing: .02em;
+}
+.exp-title {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(2.1rem, 10vw, 2.6rem);
+  line-height: 1.08;
+}
+.exp-body {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: .88rem;
+  line-height: 1.65;
+  color: var(--green-700);
+  text-align: center;
+}
+.exp-credit {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 34px;
+  position: relative;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: .76rem;
+  margin-top: 4px;
+}
+.exp-credit::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 22px;
+  height: 1px;
+  background: var(--green-800);
+}
+
+/* ==========================================================
+   RESPONSIVE — only genuinely narrow phones (<640px) get the
+   fixed-width mockup column with blurred backdrop on the sides.
+   Anything wider (tablets, resized windows, laptops) runs the
+   stacked mobile layout edge-to-edge with no side letterbox;
+   ≥900px additionally switches to the two-column desktop layout.
    ========================================================== */
 @media (max-width: 899px) {
   #dots { display: none; }
+}
+
+@media (min-width: 640px) {
+  #backdrop { display: none; }
+  #stage { max-width: none; box-shadow: none; }
 }
 
 /* ==========================================================
@@ -517,13 +671,11 @@ a { touch-action: manipulation; }
    blurred void on either side of a narrow mobile-width card.
    ========================================================== */
 @media (min-width: 900px) {
-  #backdrop { display: none; }
-  #stage { max-width: none; box-shadow: none; }
   #dots { display: flex; right: max(28px, env(safe-area-inset-right)); }
 
   /* ---- 1. HERO — same full-bleed photo as mobile, just scaled up ---- */
   #hero { padding: 56px 6vw; }
-  .hero-bottom { max-width: 620px; gap: 26px; }
+  .hero-bottom { gap: 26px; }
   .hero-logo { width: 56px; }
   .hero-date { font-size: 1.9rem; }
   .hero-title-block h1 { font-size: clamp(2.8rem, 4vw, 4.2rem); }
@@ -533,47 +685,56 @@ a { touch-action: manipulation; }
   .countdown-item small { font-size: 1.4rem; }
   .hero-footer { max-width: 44ch; }
 
-  /* ---- 2. ABOUT — heading centered, body two columns ---- */
-  #about { padding: 100px 6vw; }
-  .about-inner { max-width: 1180px; margin: 0 auto; gap: 64px; }
-  .about-title { font-size: clamp(3rem, 4.5vw, 4rem); }
-  .about-tagline { font-size: 1.25rem; max-width: 36ch; }
-  .about-content { flex-direction: row; align-items: center; gap: 64px; }
-  .about-text { flex: 1 1 0; }
-  .about-image { flex: 1 1 0; }
-  .about-image img { aspect-ratio: 4 / 3; }
-  .rental-card--front p { max-width: 36ch; }
-
-  /* ---- 3. OUR WORKS — photo left, content right ----
-     #works keeps flex's default row direction; .works-bg only
-     needs to leave position:absolute so it takes its place in
-     that row instead of covering the whole panel. */
-  #works { align-items: stretch; padding: 0; }
-  .works-bg { position: relative; inset: auto; width: 55%; flex-shrink: 0; }
-  .works-bg::after { display: none; }
-  .works-content {
-    width: 45%;
-    padding: 6vw;
-    justify-content: center;
-    gap: 28px;
-    background: var(--green-900);
+  /* ---- 2. ABOUT — laid out as columns: content left, photo
+     right (full-height, contained rather than bleeding, since
+     there's no screen edge to bleed to on a wide viewport). ---- */
+  .about-inner {
+    flex-direction: row;
+    align-items: stretch;
+    max-width: 1440px;
+    margin: 0 auto;
+    gap: 6vw;
+    padding: 8vh 6vw;
   }
-  .works-content h2 { padding-top: 0; font-size: clamp(2.6rem, 3.4vw, 3.6rem); }
-  .works-project p { max-width: 42ch; font-size: 1rem; }
-
-  /* ---- 4. RSVP — photo left, form right (same row trick) ---- */
-  #rsvp { align-items: stretch; padding: 0; }
-  .rsvp-bg { position: relative; inset: auto; width: 50%; flex-shrink: 0; }
-  .rsvp-bg::after { display: none; }
-  .rsvp-content {
-    width: 50%;
-    padding: 6vw;
-    justify-content: center;
-    gap: 32px;
-    background: var(--green-900);
+  .about-content { justify-content: center; flex: 0 0 auto; width: 40%; gap: 24px; }
+  .about-title { font-size: clamp(3.2rem, 5vw, 4.6rem); }
+  .about-body { font-size: 1.05rem; line-height: 1.65; max-width: 42ch; }
+  .about-bleed { min-height: auto; margin-right: 0; border-radius: 4px; }
+  .about-bleed img {
+    width: 100%;
+    height: 100%;
+    margin-left: 0;
+    object-position: 30% 35%;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
-  .rsvp-content h2 { font-size: clamp(2.6rem, 3.4vw, 3.6rem); }
-  .rsvp-card { max-width: 440px; }
+
+  /* ---- 3. OUR WORKS — full-bleed ambient background, oversized
+     single-column type set deep in from the left. Deliberately NOT
+     a left/right split, so it reads differently from About. ---- */
+  #works { align-items: center; padding: 0 12vw; }
+  .works-content { max-width: 640px; gap: 22px; }
+  .works-content h2 { font-size: clamp(3.6rem, 6vw, 5.5rem); }
+  .works-body { font-size: 1.05rem; }
+
+  /* ---- 4. RSVP — vertical, centered, no card, no split.
+     Deliberately a third layout family so About/Works/Rsvp don't
+     all read as the same left-photo/right-content template. ---- */
+  #rsvp { align-items: center; justify-content: center; padding: 0 6vw; }
+  .rsvp-content { align-items: center; max-width: 560px; margin: 0 auto; }
+  .rsvp-content h2 { font-size: clamp(2.6rem, 3.4vw, 3.6rem); text-align: center; }
+  .rsvp-note { text-align: center; }
+  .rsvp-form { width: 100%; }
+
+  /* ---- 5. EXPERIMENT — same centered-story layout, scaled up,
+     leaf bleed enlarged to match the taller viewport. ---- */
+  .exp-inner { padding: 6vh 6vw; gap: 26px; }
+  .exp-badge { font-size: .74rem; padding: 8px 16px; }
+  .exp-copy { max-width: 38ch; gap: 20px; }
+  .exp-date { font-size: .95rem; }
+  .exp-title { font-size: clamp(3rem, 4.5vw, 4rem); }
+  .exp-body { font-size: 1rem; }
+  .exp-bleed img { width: 22%; max-width: 320px; right: -3%; bottom: -4%; }
 }
 
 /* ==========================================================
@@ -594,20 +755,20 @@ a { touch-action: manipulation; }
   .countdown-item small { font-size: 1.05rem; }
   .hero-footer { font-size: .75rem; line-height: 1.3; margin-top: 4px; }
 
-  .about-inner { gap: 2.5vh; }
-  .about-content { gap: 14px; }
-  .rental-card--front { padding: 16px; }
-  .rental-card--front h3 { font-size: 1.4rem; margin-bottom: 6px; }
-  .about-footer { font-size: .75rem; margin-top: 10px; }
+  .about-title { font-size: clamp(1.8rem, 9vw, 2.2rem); }
 
   .works-content { gap: 10px; }
-  .works-content h2 { padding-top: max(24px, env(safe-area-inset-top)); }
-  .works-project p { font-size: .8rem; }
+  .works-body { font-size: .8rem; }
 
   #rsvp { padding-top: max(24px, env(safe-area-inset-top)); }
   .rsvp-content { gap: 14px; }
   .rsvp-content h2 { font-size: 1.8rem; }
-  .rsvp-card { padding: 16px; gap: 10px; }
+  .rsvp-form { gap: 16px; margin-top: 10px; }
+  .rsvp-fields { gap: 12px; }
   .rsvp-field { gap: 4px; }
-  .rsvp-field input { padding: 10px 16px; }
+  .rsvp-field input { padding: 6px 2px; }
+
+  .exp-inner { gap: 14px; padding-top: max(24px, env(safe-area-inset-top)); }
+  .exp-title { font-size: clamp(1.7rem, 8vw, 2.1rem); }
+  .exp-copy { gap: 10px; }
 }
