@@ -17,7 +17,6 @@
   --wordmark: 'Fraunces', var(--serif);
 
   --brand-green: #3f6b39;
-  --paper: #f1ede2;
 
   --ease: cubic-bezier(.22, 1, .36, 1);
   --panel-max: 520px;
@@ -33,7 +32,14 @@ html, body {
   color: var(--white);
   background: var(--green-900);
   -webkit-font-smoothing: antialiased;
-  scroll-behavior: smooth;
+}
+/* `html` is the one designated snap scroller (not `body`). Some engines
+   (notably Safari/WebKit) only honor scroll-snap-type reliably once the
+   element also has an explicit scrolling `overflow-y`, rather than relying
+   on it being the implicit viewport scroller. */
+html {
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
 }
 img { max-width: 100%; display: block; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin: 0; text-wrap: balance; }
@@ -84,11 +90,15 @@ body::after {
 }
 
 /* ==========================================================
-   STAGE / SECTIONS — one continuous scrollable document, plain
-   free scroll, no snapping of any kind, no per-section grouping.
-   #hero (.panel) is a deliberate full-viewport cover intro; new
-   sections appended after it will flow naturally one after another
-   like a normal page, sized by their own content.
+   STAGE / SECTIONS — one continuous scrollable document with a
+   mandatory scroll-snap (see `html, body` above): any scroll always
+   settles on the next section boundary, like paging through Story
+   slides. #hero (.panel) is a deliberate full-viewport cover intro;
+   new sections appended after it flow naturally one after another,
+   sized by their own content — #form in particular can end up taller
+   than one screen once the Instagram Story card appears, so it still
+   scrolls normally inside its own snap position before the next
+   scroll gesture carries on to whatever comes next.
    ========================================================== */
 #stage {
   position: relative;
@@ -97,7 +107,13 @@ body::after {
   margin: 0 auto;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow-x: hidden;
+  /* `clip`, not `hidden` — `overflow-x: hidden` alone forces the computed
+     overflow-y to `auto` (a long-standing CSS quirk), which silently turns
+     #stage into its own scroll container sitting between `html` (where
+     scroll-snap-type lives) and the sections below (where scroll-snap-align
+     lives), breaking the snap chain entirely. `clip` clips the same way
+     without creating a scroll container. */
+  overflow-x: clip;
   background: var(--cream);
   box-shadow: 0 0 60px rgba(0, 0, 0, .5);
 }
@@ -108,6 +124,7 @@ body::after {
   height: 100vh;
   height: 100dvh;
   display: flex;
+  scroll-snap-align: start;
 }
 
 /* ==========================================================
@@ -203,144 +220,279 @@ body::after {
 }
 
 /* ==========================================================
-   2. INTRO — brand banner directly under the hero. Mobile:
-   text stacks, art bleeds off the left/right edges beneath it.
-   ≥900px switches to the absolute-positioned banner composition
-   (wordmark right, orchid left, dried leaf bottom-right).
+   2. INTRO — brand banner directly under the hero, fixed to one
+   screen. Art (orchid/leaf/bloom) is free to run large and bleed
+   off the edges — only the two text blocks get margin, so copy
+   stays readable while the plants stay dominant.
    ========================================================== */
 #intro {
   position: relative;
-  overflow: hidden;
-  background: var(--paper);
+  overflow: clip;
+  background: var(--white);
   color: var(--brand-green);
-  padding: 40px var(--pad) 0;
+  height: 100vh;
+  height: 100dvh;
+  scroll-snap-align: start;
 }
-.intro-top {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.intro-eyebrow,
-.intro-handle {
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: .68rem;
-  letter-spacing: .08em;
-  white-space: nowrap;
-}
-.intro-art {
-  position: relative;
-  z-index: 1;
-  height: 62vw;
-  max-height: 340px;
-  margin-top: 8px;
-}
-.intro-orchid {
+.intro-cell-text {
   position: absolute;
   z-index: 2;
-  left: -14%;
-  top: -6%;
-  width: 78%;
-  height: auto;
+  top: 9%;
+  left: 46%;
+  right: var(--pad);
+  text-align: center;
 }
-.intro-leaf {
+.intro-cell-caption {
+  position: absolute;
+  z-index: 2;
+  bottom: max(80px, env(safe-area-inset-bottom));
+  left: var(--pad);
+  right: 50%;
+}
+
+.intro-bloom {
   position: absolute;
   z-index: 1;
-  left: -20%;
-  bottom: -16%;
-  width: 66%;
+  bottom: 5%;
+  right: -22%;
+  /* 460px floor (not 500px) so the 130% scaling stays proportional down to
+     the ~360px-wide target phones too — a higher floor made the image
+     disproportionately bigger (and its top edge higher) on narrower phones
+     than on wider ones, which is what let it collide with .specimen-line
+     on some devices but not others. */
+  width: clamp(460px, 130%, 1000px);
+  max-width: none;
   height: auto;
-  transform: rotate(6deg);
-}
-.intro-copy {
-  position: relative;
-  z-index: 2;
-  margin-top: 4px;
-  padding-bottom: 40px;
-  text-align: right;
+  transform-origin: bottom right;
+  /* This photo's stem stops mid-air at the crop edge with no vase/soil to
+     ground it — fading that last stretch out softens the hard cut into an
+     intentional-looking bleed instead of an abrupt line. */
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 92%);
+  mask-image: linear-gradient(180deg, #000 72%, transparent 92%);
 }
 .intro-wordmark {
   font-family: var(--wordmark);
   font-weight: 900;
-  font-size: clamp(2.6rem, 15vw, 3.4rem);
+  font-size: clamp(1.7rem, 9vw, 3.2rem);
   line-height: .95;
   color: var(--brand-green);
 }
 .intro-tagline {
   margin-top: 10px;
   margin-left: auto;
-  max-width: 32ch;
+  max-width: 26ch;
   font-family: var(--display);
   font-weight: 700;
-  font-size: .68rem;
+  font-size: .64rem;
   line-height: 1.5;
   letter-spacing: .04em;
   color: var(--brand-green);
 }
 .intro-tagline sup { font-size: .65em; }
+.intro-caption {
+  max-width: 26ch;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: .8rem;
+  line-height: 1.55;
+  color: var(--brand-green);
+  opacity: .85;
+}
+.caption-word { display: inline-block; }
 
-/* ==========================================================
-   RESPONSIVE — only genuinely narrow phones (<640px) get the
-   fixed-width mockup column with blurred backdrop on the sides.
-   Anything wider (tablets, resized windows, laptops) runs the
-   stacked mobile layout edge-to-edge with no side letterbox;
-   ≥900px additionally switches to the two-column desktop layout.
-   ========================================================== */
-@media (min-width: 640px) {
-  #backdrop { display: none; }
-  #stage { max-width: none; box-shadow: none; }
+/* Positioned independently of one another (not inside a shared positioned
+   wrapper) so z-index can place the leader line behind .intro-bloom (z:1)
+   while the species name stays in front of it. */
+.specimen-line {
+  position: absolute;
+  z-index: 0;
+  top: 11%;
+  left: calc(var(--pad) + 78px);
+  width: 40px;
+  height: 61px;
+  overflow: visible;
+}
+.specimen-line path {
+  stroke: var(--brand-green);
+  stroke-width: 1;
+}
+.specimen-name {
+  position: absolute;
+  z-index: 2;
+  top: 9%;
+  left: var(--pad);
+  max-width: 9ch;
+  font-family: var(--serif);
+  font-size: .95rem;
+  line-height: 1.25;
+  color: var(--brand-green);
 }
 
 /* ==========================================================
-   DESKTOP (≥900px)
+   3. FORM — RSVP (name + WhatsApp) posting to a Google Sheet,
+   followed by a personalized Instagram Story card once the guest
+   submits. Content-sized, not locked to 100dvh, since its height
+   changes with error text, the on-screen keyboard, and the story
+   result appearing below the form.
    ========================================================== */
-@media (min-width: 900px) {
-  /* ---- 1. HERO — same full-bleed photo as mobile, just scaled up ---- */
-  #hero { padding: 56px 6vw; }
-  .hero-bottom { gap: 26px; }
-  .hero-logo { width: 56px; }
-  .hero-date { font-size: 1.9rem; }
-  .hero-title-block h1 { font-size: clamp(2.8rem, 4vw, 4.2rem); }
-  .hero-quote { font-size: 1rem; max-width: 44ch; }
-  .countdown { gap: 32px; }
-  .countdown-item span,
-  .countdown-item small { font-size: 1.4rem; }
-  .hero-footer { max-width: 44ch; }
-
-  /* ---- 2. INTRO — recreate the reference banner composition ---- */
-  #intro {
-    aspect-ratio: 1697 / 1000;
-    height: auto;
-    padding: 4.5% 4.5% 0;
-  }
-  .intro-eyebrow,
-  .intro-handle { font-size: 1rem; }
-  .intro-art { position: absolute; inset: 0; height: auto; max-height: none; }
-  .intro-orchid { left: 3%; top: 2%; width: 42%; }
-  .intro-leaf { left: -6%; bottom: -4%; width: 44%; transform: rotate(4deg); }
-  .intro-copy {
-    position: absolute;
-    left: 46%;
-    right: 4.5%;
-    top: 18%;
-    z-index: 2;
-    margin-top: 0;
-    padding-bottom: 0;
-    width: auto;
-    text-align: left;
-  }
-  .intro-wordmark { font-size: clamp(3.2rem, 6.5vw, 5.2rem); }
-  .intro-tagline { margin-left: 0; font-size: clamp(.72rem, 1.3vw, .95rem); max-width: none; }
+#form {
+  position: relative;
+  background: var(--green-800);
+  color: var(--cream);
+  padding: 72px var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  scroll-snap-align: start;
+}
+.form-header { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.form-eyebrow {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: .68rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.form-title {
+  font-family: var(--serif);
+  font-size: clamp(1.7rem, 8vw, 2.2rem);
+  line-height: 1.1;
+  color: var(--white);
+}
+.form-subtitle {
+  font-size: .85rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, .75);
+  max-width: 34ch;
+  margin: 0 auto;
 }
 
+.rsvp-form { display: flex; flex-direction: column; gap: 18px; }
+
+.field { position: relative; }
+.field input {
+  width: 100%;
+  padding: 22px 16px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .08);
+  color: var(--white);
+  font-family: var(--sans);
+  font-size: .95rem;
+}
+.field input::placeholder { color: transparent; }
+.field input:focus { outline: none; border-color: var(--gold); }
+.field label {
+  position: absolute;
+  left: 16px;
+  top: 18px;
+  font-size: .95rem;
+  color: rgba(255, 255, 255, .55);
+  pointer-events: none;
+  transition: top .2s var(--ease), font-size .2s var(--ease), color .2s var(--ease);
+}
+.field input:focus + label,
+.field input:not(:placeholder-shown) + label {
+  top: 8px;
+  font-size: .64rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.btn-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 15px 24px;
+  border: none;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--green-900);
+  font-weight: 600;
+  font-size: .9rem;
+  text-decoration: none;
+}
+.btn-submit:disabled { opacity: .6; cursor: default; }
+
+.btn-share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 15px 24px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--gold);
+  font-weight: 600;
+  font-size: .9rem;
+}
+
+.form-error {
+  min-height: 1.2em;
+  font-size: .78rem;
+  color: #e8c98a;
+  text-align: center;
+}
+
+.form-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.form-success-icon { width: 40px; height: 40px; color: var(--gold); }
+.form-success h3 { font-family: var(--serif); font-size: 1.4rem; color: var(--white); }
+.form-success p { font-size: .85rem; color: rgba(255, 255, 255, .75); max-width: 32ch; }
+
+.story-card {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.story-card-title {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: .78rem;
+  letter-spacing: .04em;
+  color: rgba(255, 255, 255, .7);
+}
+.story-preview {
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 9 / 16;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .06);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+}
+.story-preview[data-loading="true"] { animation: story-pulse 1.4s ease-in-out infinite; }
+.story-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes story-pulse {
+  0%, 100% { opacity: .5; }
+  50% { opacity: .9; }
+}
+.story-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
 /* ==========================================================
-   SHORT VIEWPORTS — small phones & landscape phones.
-   Tighten spacing so content fits without needing the
-   per-panel scroll fallback; the fallback (.panel overflow-y:
-   auto) still covers anything shorter than this handles.
+   MOBILE-LOCK — deliberately no wide-viewport override right now.
+   The phone-width mockup column (#stage/#backdrop above) stays
+   active at every screen size, including desktop, so all design
+   effort stays focused on one layout. The old ≥640px/≥900px
+   overrides are in git history if this needs to come back later.
+   ========================================================== */
+
+/* ==========================================================
+   SHORT VIEWPORTS — small phones & landscape phones. Tighten
+   spacing on the full-viewport (.panel) sections so their content
+   still fits a short 100dvh without clipping.
    ========================================================== */
 @media (max-height: 620px) {
   :root { --pad: 5vw; }
@@ -353,5 +505,13 @@ body::after {
   .countdown-item span,
   .countdown-item small { font-size: 1.05rem; }
   .hero-footer { font-size: .75rem; line-height: 1.3; margin-top: 4px; }
+
+  .intro-wordmark { font-size: clamp(1.4rem, 8vw, 1.9rem); }
+  .intro-tagline { margin-top: 6px; font-size: .56rem; line-height: 1.35; }
+  .intro-caption { font-size: .7rem; line-height: 1.35; }
+
+  #form { padding: 40px var(--pad); gap: 22px; }
+  .form-title { font-size: clamp(1.4rem, 7vw, 1.8rem); }
+  .story-preview { max-width: 200px; }
 }
 
