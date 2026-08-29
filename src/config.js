@@ -12,8 +12,8 @@ export const COPY = {
     dateMonth: '10',
     dateYear: '2026',
     title: ['SHIRUSHI', 'Grand Opening'],
-    quote: '"Ruang hijau pertama yang membawa pengalaman berkebun langsung ke tengah kota."',
-    footer: 'Detail lokasi menyusul.'
+    quote: '"Bukan toko tanaman biasa. Ini ruang hijau pertama yang bawa plant experience ke tengah kota."',
+    footer: 'Detail lokasi menyusul — jangan sampai kelewatan.'
   },
   brand: {
     wordmark: 'Shirushi',
@@ -23,16 +23,54 @@ export const COPY = {
     caption: 'Orchids are our roots. Every plant we grow traces back to them — even the new species we’re breeding today.',
     specimenName: 'Cattleya Labiata'
   },
+  // Kartu-kartu yang menumpuk saat discroll di section Showcase. Fotonya masih
+  // pakai stok anggrek/rumah kaca yang sudah ada di /public/images — tinggal
+  // ganti `image` ke foto layanan/portfolio asli, tanpa perlu ubah komponen.
+  showcase: {
+    title: 'Our Works & Services.',
+    items: [
+      {
+        tag: 'SERVICE',
+        title: 'Indoor Plant Landscaping',
+        caption: 'Elevate your indoor space with our landscape, designed with intention.',
+        image: '/images/service-indoor.jpg'
+      },
+      {
+        tag: 'SERVICE',
+        title: 'Outdoor Plant Landscaping',
+        caption: 'Don’t worry if you’re more of an outdoorsy person, because we got it covered too.',
+        image: '/images/service-outdoor.jpg'
+      },
+      {
+        tag: 'SERVICE',
+        title: 'Flower / Plant Rentals',
+        caption: 'Got a space to decorate but don’t want to be hassled by the plant upkeep? Just rent the plants / flowers from us!',
+        image: '/images/service-rental.jpg'
+      },
+      {
+        tag: 'SERVICE',
+        title: 'Orchid Cross-Breeding',
+        caption: 'An orchid species uniquely yours is no longer a dream. We can make it happen.',
+        image: '/images/service-crossbreed.jpg'
+      },
+      {
+        tag: 'SERVICE',
+        title: 'One-Stop-Shop',
+        caption: 'Anything you need, name it. We have it.',
+        image: '/images/service-onestop.jpg'
+      }
+    ]
+  },
   form: {
     eyebrow: 'RSVP',
     title: 'Konfirmasi Kehadiran',
-    subtitle: 'Isi nama dan nomor WhatsApp-mu, kami tunggu kedatanganmu.',
+    subtitle: 'Isi nama dan nomor WhatsApp-mu — gampang, kok. Kami tunggu kedatanganmu!',
     namePlaceholder: 'Nama lengkap',
     phonePlaceholder: 'Nomor WhatsApp',
     submitLabel: 'Kirim',
     submittingLabel: 'Mengirim…',
     successTitle: 'Terkirim!',
-    successMessage: 'Terima kasih, sampai jumpa di Grand Opening.',
+    successMessage: 'Terima kasih sudah konfirmasi — sampai ketemu di Grand Opening!',
     errorMessage: 'Gagal mengirim, coba lagi ya.',
     storyTitle: 'Bagikan ke Instagram Story',
     downloadLabel: 'Download',

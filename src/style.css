@@ -37,10 +37,29 @@ html, body {
    (notably Safari/WebKit) only honor scroll-snap-type reliably once the
    element also has an explicit scrolling `overflow-y`, rather than relying
    on it being the implicit viewport scroller. */
+/* `mandatory` is safe now that every snap target is exactly one screen tall.
+   This used to be `proximity`, because #showcase was a ~5-screen section
+   pinned with `position: sticky`: mandatory would force-settle any gesture
+   that ended mid-stack, yanking the guest back to #intro or on to #form in
+   the middle of the card animation. #showcase now pages its cards inside its
+   own nested scroller and is 100dvh like the rest, so there is no longer a
+   mid-section position to be yanked out of.
+
+   #form is the one target that can outgrow the viewport (the Instagram Story
+   card appears below it after RSVP). That is handled by the spec rather than
+   avoided: when a snap area is taller than the snapport, every position where
+   it still covers the snapport is a valid snap position, so an oversized #form
+   scrolls freely instead of trapping its own bottom off-screen. It is left out
+   of the scroll-snap-stop rule below for the same reason. */
 html {
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
 }
+/* One section per gesture, however hard the page is flung. Only meaningful
+   under `mandatory` above; it is inert under `proximity`. #showcase and #form
+   are excluded deliberately — both are taller than the viewport, and #showcase
+   carries its own per-card stops instead (see .showcase-snap-stop). */
+.panel, #intro { scroll-snap-stop: always; }
 img { max-width: 100%; display: block; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin: 0; text-wrap: balance; }
 p { margin: 0; }
@@ -87,6 +106,14 @@ body::after {
     url('/images/hero-greenhouse.jpg') center / cover no-repeat;
   filter: blur(14px) saturate(1.1);
   transform: scale(1.1);
+}
+
+/* Below --panel-max, #stage already fills the full viewport width, so this
+   blurred fixed layer never shows even a sliver — but mobile browsers still
+   have to keep compositing a fixed+blur layer for it on every scroll frame,
+   which is a common source of scroll jank on phones. Cut it entirely there. */
+@media (max-width: 520px) {
+  #backdrop { display: none; }
 }
 
 /* ==========================================================
@@ -329,7 +356,195 @@ body::after {
 }
 
 /* ==========================================================
-   3. FORM — RSVP (name + WhatsApp) posting to a Google Sheet,
+   3. SHOWCASE — layanan & portfolio. A tall wrapper whose inner
+   .showcase-pin sticks for the whole ride, so the cards stack over
+   one another as the guest scrolls rather than scrolling past.
+   Height is derived from --cards × --card-scroll (both set inline
+   by Showcase.jsx) plus one screen for the pin itself, so adding a
+   card in config.js resizes the section without touching this file.
+   Paging comes from the page's own snapping, via one
+   .showcase-snap-stop per card — see that rule below.
+   Sticky works here because the only scroll container in the page is
+   `html` — #stage's overflow-x: clip (see above) deliberately avoids
+   becoming one, and #backdrop's filter/transform sit on a sibling of
+   #stage, never an ancestor of this section.
+   ========================================================== */
+#showcase {
+  position: relative;
+  height: calc(100vh + (var(--cards) * var(--card-scroll)));
+  height: calc(100dvh + (var(--cards) * var(--card-scroll)));
+  background: var(--white);
+  color: var(--brand-green);
+  /* Deliberately NOT a snap target itself. It is taller than the viewport, and
+     an oversized snap area makes every position that still covers the snapport
+     a valid snap position — which under `mandatory` would legitimise stopping
+     anywhere in the section and cancel out the per-card stops below. The first
+     .showcase-snap-stop already sits exactly at this section's top edge, so
+     entering the section still snaps cleanly. */
+}
+.showcase-pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: max(40px, env(safe-area-inset-top)) var(--pad) max(28px, env(safe-area-inset-bottom));
+  overflow: clip;
+}
+
+.showcase-head { display: flex; flex-direction: column; gap: 8px; }
+.showcase-eyebrow {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: .68rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--brand-green);
+}
+.showcase-title {
+  font-family: var(--serif);
+  font-size: clamp(1.4rem, 6.5vw, 1.9rem);
+  line-height: 1.15;
+  font-weight: 300;
+  color: var(--brand-green);
+  max-width: 20ch;
+}
+
+/* The scroller that actually drives the deck. It sits invisibly under the
+   one invisible snap target per card, parked exactly where that card comes to
+   rest, so the page's own `mandatory` snapping does the paging and
+   `scroll-snap-stop: always` forbids a fling from passing over one.
+
+   They must be positioned absolutely rather than left in normal flow:
+   .showcase-pin is `sticky`, which (unlike `fixed`) still occupies its 100dvh
+   of flow, so in-flow siblings would all start one full screen *below* the
+   first card's resting point and every snap position would be off by 100dvh.
+   Absolute measures them from the section's own top edge instead, matching the
+   offsets the card animation is derived from: card `i` rests at
+   i × --card-scroll. `top` comes per-index from the JSX.
+
+   An earlier attempt gave the deck its own nested scroller instead. Snapping
+   inside it was reliable, but the deck covers nearly the whole section and
+   scroll chaining out of a nested scroller did not fire, so the last card
+   became a dead end with no way to reach #form. One scroller, page-level, has
+   no such boundary to escape from. */
+.showcase-snap-stop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--card-scroll);
+  pointer-events: none;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* The stage the cards stack on: they're all absolutely positioned to
+   fill it, layered by z-index, and moved only by transform. Clipped so
+   a card still waiting its turn (parked at y: 104%) stays hidden instead
+   of poking out under the progress rail. */
+.showcase-deck { position: relative; flex: 1; min-height: 0; overflow: clip; }
+
+.showcase-card {
+  position: absolute;
+  inset: 0;
+  /* Each card starts a few px lower than the one under it, so a covered
+     card keeps a sliver of its top edge visible and the group reads as a
+     stack with depth rather than one card replacing another. `top` is set
+     per-card from the index in Showcase.jsx. */
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: 0 10px 34px rgba(20, 35, 27, .18);
+  transform-origin: center top;
+  will-change: transform;
+}
+.showcase-card-img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Two separate layers on purpose: the scrim is a fixed gradient that
+   keeps the copy legible over any photo, while the veil is the only
+   thing the scroll animation touches (it darkens a card once the next
+   one starts covering it). Keeping them apart means the text contrast
+   never depends on the animation's current value. */
+.showcase-card-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 14, 10, .15) 0%, rgba(6, 14, 10, .35) 45%, rgba(6, 14, 10, .88) 100%);
+}
+.showcase-card-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--white);
+  pointer-events: none;
+}
+
+.showcase-card-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.showcase-tag {
+  align-self: flex-start;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(163, 146, 74, .55);
+  background: rgba(11, 31, 22, .5);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: .58rem;
+  letter-spacing: .1em;
+  color: var(--gold);
+}
+.showcase-card-title {
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 5.5vw, 1.55rem);
+  line-height: 1.15;
+  color: var(--white);
+}
+.showcase-card-caption {
+  font-size: .8rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, .8);
+  max-width: 34ch;
+}
+
+.showcase-rail {
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(63, 107, 57, .16);
+  overflow: hidden;
+}
+.showcase-rail-fill {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: left center;
+}
+
+/* Reduced-motion path: a normal-height list, no pin, no stacking. */
+#showcase[data-static="true"] {
+  height: auto;
+  padding: 56px var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+#showcase[data-static="true"] .showcase-list { display: flex; flex-direction: column; gap: 16px; }
+#showcase[data-static="true"] .showcase-card {
+  position: relative;
+  inset: auto;
+  aspect-ratio: 4 / 5;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+}
+
+/* ==========================================================
+   4. FORM — RSVP (name + WhatsApp) posting to a Google Sheet,
    followed by a personalized Instagram Story card once the guest
    submits. Content-sized, not locked to 100dvh, since its height
    changes with error text, the on-screen keyboard, and the story
@@ -509,6 +724,12 @@ body::after {
   .intro-wordmark { font-size: clamp(1.4rem, 8vw, 1.9rem); }
   .intro-tagline { margin-top: 6px; font-size: .56rem; line-height: 1.35; }
   .intro-caption { font-size: .7rem; line-height: 1.35; }
+
+  .showcase-pin { padding-top: 24px; gap: 12px; }
+  .showcase-title { font-size: clamp(1.15rem, 5.5vw, 1.5rem); }
+  .showcase-card-body { padding: 16px; gap: 5px; }
+  .showcase-card-title { font-size: clamp(1.05rem, 5vw, 1.3rem); }
+  .showcase-card-caption { font-size: .72rem; line-height: 1.35; }
 
   #form { padding: 40px var(--pad); gap: 22px; }
   .form-title { font-size: clamp(1.4rem, 7vw, 1.8rem); }
