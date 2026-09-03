@@ -50,15 +50,19 @@ jangan diam-diam pindah ke Tailwind.
 ```
 src/
   main.jsx           entry; import threeui/style.css → index.css → style.css
-  App.jsx            #backdrop + #stage > Hero, Intro, Showcase, Form
+  App.jsx            #backdrop + #stage > Hero, Highlights, Intro, Showcase, Form
   config.js          ★ SEMUA copy, tanggal, endpoint, daftar service, koordinat story card
   style.css          ★ seluruh desain (tokens → stage → per-section → short-viewport)
   index.css          token shadcn/Tailwind (praktis tidak terpakai)
-  sections/
-    Hero.jsx         video bg, tanggal, logo, judul, countdown
-    Intro.jsx        brand moment: orkid + wordmark + tagline + label spesimen
-    Showcase.jsx     deck 5 kartu menumpuk saat scroll (+ fallback reduced-motion)
-    Form.jsx         RSVP → Google Sheet → generate story card
+  sections/                 ← urutannya = urutan di App.jsx
+    Hero.jsx         01  video bg, "You're Invited", judul, waktu/tempat ringkas, countdown
+    Highlights.jsx   02  "What awaits you" — acara HARI ITU, bukan layanan
+    Intro.jsx        03  brand moment: orkid + wordmark + tagline + label spesimen
+    Showcase.jsx     04  deck 5 kartu menumpuk saat scroll (+ fallback reduced-motion)
+    Form.jsx         05  RSVP → Google Sheet → generate story card + recap tanggal/lokasi/Maps
+  components/
+    LocationMap.jsx  peta asli (ubin OpenStreetMap) interaktif, dipakai di Form
+    ui/button.tsx    shadcn, tidak diimpor di mana pun
   hooks/useCountdown.js
   lib/storyImage.js  render nama tamu ke template PNG via canvas
 google-apps-script.gs  ditempel ke Apps Script; berisi instruksi deploy lengkap
@@ -127,11 +131,6 @@ Dua pendekatan yang **sudah gagal** — jangan dicoba lagi:
 `.showcase-snap-stop` **harus** `position: absolute`. `.showcase-pin` yang sticky tetap
 memakan 100dvh di flow, jadi sibling in-flow akan meleset satu layar penuh.
 
-> ⚠️ **Komentar usang.** Komentar di blok `html, body` (`style.css` ~baris 40–50) masih
-> menyebut *"#showcase now pages its cards inside its own nested scroller and is 100dvh
-> like the rest"*. Itu deskripsi percobaan yang sudah dibuang. Yang benar ada di
-> komentar blok `SHOWCASE`. Perbaiki kalau sempat.
-
 ### Reduced motion
 
 `Showcase.jsx` bercabang jadi `ShowcaseStatic` (daftar vertikal biasa) — bukan deck
@@ -194,54 +193,169 @@ di luar repo). Berisi `Interior.png`, `Outdoor.png`, `rental.png`, `Crossbreed.p
 
 ## Status sekarang
 
-**Sudah jalan:** Hero (video + countdown), Intro (orkid + wordmark + label spesimen),
-Showcase (deck 5 service), Form (RSVP + story card), snap scroll, jalur reduced-motion,
-penyesuaian viewport pendek.
+**Struktur 5 section** (rombakan 31 Agustus 2026, disederhanakan lagi di sesi yang sama
+hari itu setelah dicoba jadi 8 section — Details/Message/Closing dihapus karena kepanjangan).
+Urutannya: Hero → Highlights → Intro → Showcase → Form.
+
+Section-section tambahan cukup memakai class `.panel` yang sudah ada — `.panel` memberi
+`height: 100dvh` + `scroll-snap-align: start`, dan rule `.panel, #intro` memberi
+`scroll-snap-stop: always`. **Jangan menulis plumbing snap baru untuk section baru;
+pakai `.panel`.** `#form` adalah pengecualian yang disengaja — TIDAK pakai `.panel`,
+harus tetap content-sized (lihat "RSVP & story card" di bawah). Eyebrow section pakai
+`.section-eyebrow` bersama (warna di-override per-section karena latarnya terang-gelap
+bergantian; `#form` masih pakai `.form-eyebrow` sendiri dari sebelum konvensi ini ada).
+
+`style.css` diurut & dinomori ulang mengikuti urutan baca:
+`1. HERO → 2. HIGHLIGHTS → 3. INTRO → 4. SHOWCASE → 5. FORM`. Pertahankan konvensi
+itu kalau menambah section lagi.
+
+**`#form` sekarang latar TERANG** (`--cream`), bukan hijau gelap seperti draft
+sebelumnya — satu-satunya section terang yang juga menampung form. Hampir semua
+warna di blok `5. FORM` sengaja dibalik dari versi gelapnya (input, judul, teks error,
+story card). Kalau menambah elemen baru di situ, jangan reuse token
+`rgba(255,255,255,*)` yang mengasumsikan latar gelap.
+
+`#form` juga membawa **recap tanggal/waktu/lokasi** (`.form-recap`, SETELAH form
+input, bukan sebelum) — ini dulunya isi section Closing yang sudah dihapus, perannya
+melebur ke sini karena RSVP dianggap momen yang tepat untuk mengingatkan kapan & di
+mana. Urutannya sengaja form dulu baru recap, dan `.form-recap` sengaja TIDAK
+dikotakkan (tanpa background/border) — kalau mau menambah info lain di situ, jangan
+diam-diam kasih dia card styling, itu keputusan desain yang sudah ditolak sekali.
+Hero sendiri juga membawa versi ringkas satu baris (`.hero-meta`, dari `hero.meta` di
+config) — jadi ada duplikasi tanggal/waktu yang disengaja antara Hero dan `#form`,
+bukan bug. Tidak ada lagi `.recap-place` (venue+address terpisah) — venue name-nya
+sudah ditampilkan oleh `LocationMap` sendiri, jadi blok itu dihapus karena duplikat
+dan makan tempat (lihat "RSVP 1 layar" di bawah).
+
+**`#form` WAJIB muat 1 layar di kondisi awal (sebelum submit)** — instruksi eksplisit
+user. Dicapai lewat `min-height: 100dvh` + `justify-content: center` di `#form`
+(BUKAN `height` tetap — itu akan mengunci tinggi dan mematahkan pertumbuhan pasca-submit
+di bawah), plus padding/gap yang dipadatkan. **Jangan longgarkan padding/gap di
+`#form`, `.form-header`, `.rsvp-form`, `.form-recap` tanpa mengecek ulang muat-1-layar**
+di 844px, 667px (iPhone SE), DAN 620px (breakpoint `@media max-height:620px` — cek
+juga blok ini kalau ubah spacing, dulu pernah stale dan malah memperbesar padding).
+Sudah diverifikasi pas 1 layar (tinggi `#form` == tinggi viewport) di ketiganya.
+
+Di dalam recap ada **`LocationMap`** (`src/components/LocationMap.jsx`) — kartu
+interaktif kecil (tilt saat mouse bergerak) yang menampilkan **peta asli**: ubin dari
+`tile.openstreetmap.org` di sekitar koordinat venue, bukan sketsa dekoratif. Versi
+pertama widget ini memang sketsa karangan (jalan/gedung palsu) dan user komplain
+"kok gak muncul gambar map-nya" — sketsa itu diganti total dengan ubin peta sungguhan
+begitu terungkap itu yang dimaksud.
+
+**Peta ini tampil sebagai preview SEJAK AWAL, bukan cuma setelah diketuk** —
+awalnya ubin cuma di-mount lewat `AnimatePresence` saat `isExpanded`, tapi user
+minta preview sudah kelihatan sebelum kartu dibuka. Sekarang `.location-tiles`,
+`.location-pin`, `.location-map-fade`, `.location-attribution` semuanya elemen
+permanen di `.location-map-card` (bukan lagi dibungkus wrapper `.location-map-expanded`
+yang di-mount/unmount — wrapper itu sudah dihapus). Ketuk sekarang cuma memperbesar
+tinggi kartu untuk menampilkan koordinat + tombol "Buka di Maps", bukan lagi
+"membuka" peta yang sebelumnya tersembunyi. **Teks hint "Ketuk untuk perbesar" juga
+sudah dihapus** (`.location-hint` tidak ada lagi) — user minta itu dibuang begitu
+preview-nya sudah kelihatan tanpa perlu diberitahu untuk mengetuk.
+
+**Ubin OSM asli itu berwarna-warni & penuh label** (nama jalan, nama kecamatan) —
+user bilang jelek, minta versi siluet. Karena ini gambar raster (bukan peta vektor),
+label tidak bisa benar-benar dihapus dari sumbernya; solusinya `.location-tile`
+diberi `filter: grayscale(1) contrast(1.15) blur(1.8px)`. **`blur`, bukan
+`brightness`, yang melakukan pekerjaan sebenarnya** — percobaan pertama pakai
+`brightness(1.3)` untuk "membersihkan" peta malah kebalik: area terang (jalan,
+latar) hilang duluan jadi putih polos sementara teks (gelap) tetap kebaca jelas.
+Blur menyamarkan teks kecil jadi noda tak terbaca sementara bentuk jalan/sungai
+(area lebih besar, lebih tahan blur) tetap utuh sebagai siluet. `.location-map-gradient`
+di atasnya diubah dari gradient diagonal tipis jadi tint rata (`background:
+var(--brand-green); opacity:.3; mix-blend-mode:color`) yang menyatukan semuanya ke
+satu tone hijau brand. Kalau mau menajamkan lagi peta ini, JANGAN naikkan
+`brightness` — naikkan `blur` atau turunkan `zoom` (sekarang 14, makin kecil makin
+sedikit detail/label yang perlu disamarkan).
+
+Kartu ini juga sekarang **berdenyut halus di shadow-nya saat idle** (belum
+diperbesar) — `.location-map.is-idle` menjalankan `@keyframes location-heartbeat`
+(box-shadow menyebar dari 0 ke ~13px sambil opacity turun ke 0, ulang tiap 2.4s),
+dipasang lewat class toggle di JSX berdasar `isExpanded`. Ini pengganti teks
+"Ketuk untuk perbesar" yang sudah dihapus — memberi tahu kartu bisa ditekan tanpa
+kata-kata. **Sengaja ditaruh di `.location-map` (wrapper luar), bukan
+`.location-map-card`** — `.location-map-card` punya `overflow:hidden` untuk
+mengklip mosaic ubin peta ke sudut rounded, dan `overflow:hidden` pada elemen yang
+sama akan ikut memotong box-shadow miliknya sendiri di tepi radius (jebakan CSS
+yang umum). Berhenti berdenyut begitu `isExpanded` true — sudah jelas interaktif,
+tidak perlu ajakan lagi. Otomatis diredam di reduced-motion oleh rule global yang
+sudah ada di awal `style.css` (tidak perlu penanganan khusus).
+
+Sempat dicoba pakai basemap CARTO (`light_all`/`dark_all`, dari komponen referensi
+yang diberikan user) tapi **anonymous access CARTO sekarang mensyaratkan API key** —
+tanpa key tetap balas HTTP 200, tapi ubinnya dibubuhi watermark besar
+"API KEY REQUIRED" di tengah gambar (baru ketahuan setelah dites langsung di
+browser, bukan dari dokumentasi manapun). **Jangan pakai basemap CARTO lagi tanpa
+API key** — `tile.openstreetmap.org` yang dipakai sekarang tidak butuh key untuk
+volume traffic serendah undangan ini, tapi **wajib atribusi** (syarat lisensi ODbL,
+lihat `.location-attribution` — jangan dihapus tanpa mengganti sumber peta).
+
+Ini **satu-satunya request jaringan ke pihak ketiga di seluruh situs ini** — satu
+konsekuensi nyata dari peta asli dibanding sketsa lama: 9 ubin (~256×256px tiap
+tile) di-preload begitu `LocationMap` mount (bukan cuma saat diketuk), jadi setiap
+kali RSVP section masuk ke DOM (yaitu setiap page load, karena semua section render
+sekaligus di app ini, tidak ada lazy-load per-section) situs diam-diam memanggil
+`tile.openstreetmap.org` 9x. Wajar untuk trafik undangan pribadi, tapi bukan lagi
+"situs statis murni tanpa panggilan eksternal" seperti sebelumnya (Google Fonts
+adalah satu-satunya pengecualian yang sudah ada dari awal).
+
+Tombol **"Buka di Maps" cuma muncul saat kartu sedang diperbesar** (bukan tombol
+terpisah yang selalu tampil seperti draft sebelumnya; user minta itu dihapus dan
+dipindah ke sini). Tombol ini ditaruh di `.location-map-content` (layer konten asli,
+`z-index: 3`, paling atas) — **BUKAN** ditumpuk langsung di atas `.location-tiles`/
+`.location-pin` (layer peta) — percobaan pertama menaruhnya di layer peta gagal
+karena elemen lain di situ yang z-index-nya lebih tinggi diam-diam menutupi &
+menangkap semua klik. Kalau menambah elemen interaktif baru ke widget ini, taruh di
+`.location-map-content`, jangan di layer peta. Tinggi kartu (collapsed 130px/108px
+short, expanded 236px/196px short) di-drive dari JS (`isShort` state via
+`matchMedia('(max-height: 620px)')`, ambang sama dengan breakpoint CSS) karena
+`motion`'s inline `animate` height tidak bisa di-override CSS media query.
+
+`latitude`/`longitude` di `COPY.form.recap` **SUDAH REAL** (dikonversi dari
+`7°51'49.7"S 112°31'58.3"E` yang diberikan user → `-7.8638056, 112.5328611`, area
+Malang — bukan lagi tebakan Jakarta), dipakai `LocationMap` untuk menghitung ubin
+peta yang benar. `mapsUrl` pakai koordinat desimal yang sama untuk link Google Maps.
+`address` masih dummy tapi sengaja digenerikkan ("Alamat lengkap menyusul…") supaya
+tidak kontradiksi dengan koordinat asli ini — dulu draft-nya masih menyebut "Jakarta
+Selatan" yang jelas salah begitu koordinat Malang masuk.
+
+**Sengaja ditulis pakai stack asli proyek ini** (JSX biasa, `motion/react`, CSS tulis
+tangan di `style.css` blok `5. FORM`) — kalau ada referensi/prompt yang minta komponen
+React dengan struktur shadcn (`/components/ui`), Tailwind, TypeScript, atau import
+dari `framer-motion`: **jangan diikuti mentah-mentah**, proyek ini eksplisit tidak
+pakai itu (lihat "Yang terpasang tapi tidak terpakai" di atas) — port dulu ke pola
+yang sudah ada, seperti yang dilakukan di sini.
+
+**Sudah diuji** (Chrome headless via CDP dengan touch event asli, bukan cuma mouse —
+tidak ada Playwright/Puppeteer terpasang di project ini):
+rantai snap 5 section utuh · deck Showcase tetap normal · Hero tidak overflow meski
+lebih padat (tambahan `.hero-meta`) di 844px maupun 620px · **`#form` pas 1 layar di
+844/667/620px** (termasuk setelah `LocationMap` collapsed dinaikkan ke 130px/108px
+short untuk preview peta) **lalu tumbuh setelah RSVP sukses dan tetap discroll sampai
+berhenti wajar di akhir dokumen** (sekarang `#form` section TERAKHIR, tidak ada
+section sesudahnya) · 9 ubin OpenStreetMap kebukti benar-benar termuat (`naturalWidth`
+256, bukan cuma placeholder) baik sebelum maupun sesudah kartu diketuk · ketuk
+`LocationMap` untuk expand lalu klik "Buka di Maps" tidak ikut men-collapse kartu
+(stopPropagation) dan href-nya benar · reduced-motion tetap jatuh ke `ShowcaseStatic`,
+video Hero tetap pause · nol console error.
+**Belum diuji di Safari iOS asli** — momentum & snap WebKit beda dari Chrome.
 
 **Masih dummy / belum selesai:**
 
+- ✅ Slot peta di `#form` **sudah terisi** — `LocationMap` sekarang menampilkan
+  ubin OpenStreetMap asli (bukan lagi kotak kosong, dan bukan lagi sketsa dekoratif
+  karangan seperti draft pertama).
+- ✅ Koordinat Shirushi **sudah real** (lihat paragraf di atas) — tapi `venue`
+  ("Shirushi Greenhouse") dan `address` masih dummy.
+- `COPY.hero.meta`, `COPY.highlights`, `COPY.form.recap.address` semuanya **DUMMY**
+  (ditandai komentar ⚠️ di `config.js`) — alamat lengkap dan daftar acara masih
+  karangan.
 - `RSVP_ENDPOINT` kosong — masih demo mode
 - Koordinat nama di `STORY_TEMPLATE` belum dicocokkan ke desain final
-- Belum ada data venue/alamat/jam sama sekali. Hero hanya bilang *"Detail lokasi menyusul"*
 - `public/video/hero-bg.mp4` 14 MB + `public/images` 11 MB — belum dioptimasi
+- `Intro.jsx` memakai class `intro-cell` & `intro-cell-bloom` yang tidak ada di
+  `style.css` (sisa lama, tidak mengganggu)
 - File sampah di root: `Attached Element Context from Integrated` (dump HTML dari IDE, aman dihapus)
 - `.claude/skills/impeccable` dan `.agents/skills/impeccable` duplikat, ~3.4 MB masing-masing,
   ikut ter-commit. Pertimbangkan di-gitignore.
-
----
-
-## ⏸ Pekerjaan yang tertunda — perombakan struktur section
-
-Sesi terakhir (29 Agustus 2026) **berhenti di tengah diskusi**, belum ada kode yang ditulis.
-Ini konteks paling penting untuk melanjutkan.
-
-User ingin merombak dari 4 section sekarang menjadi struktur bergaya undangan:
-
-```
-01  Invitation Hero        "You're Invited" / Shirushi Grand Opening
-02  Event Details          Date / Time / Location
-03  Invitation message     "Kami ingin mengajak kamu…"
-04  What awaits you        Plants / Experience / Store
-05  Our Works & Services   ← baru masuk konten brand
-06  RSVP
-07  Location / reminder
-```
-
-**Sudah diputuskan user:**
-
-| Pertanyaan | Jawaban |
-|---|---|
-| Data acara (alamat, jam, rundown) | Masih dummy semua — bangun layout dulu, key config diberi placeholder bertanda DUMMY |
-| Nasib section Intro (orkid) | Dipertahankan sebagai **jembatan sebelum 05** → total jadi 8 section |
-| Beda 02 vs 07 | **02 ringkas** (tanggal/jam/nama tempat + countdown + Add to Calendar), **07 praktis** (peta, alamat lengkap, parkir/dress code, tombol Maps, reminder terakhir) |
-| Section 04 | *"gabung aja"* — **ambigu, belum terjawab** |
-
-**Masih terbuka — tanyakan lagi sebelum menulis kode:**
-
-1. **"Gabung aja" untuk 04 itu ke mana?** Tiga bacaan: gabung ke 05 Works & Services /
-   gabung ke Intro orkid / gabung ke 03 pesan undangan.
-2. **Countdown** sekarang di Hero — tetap di sana, pindah ke 02 Detail, pindah ke 07, atau muncul dua kali?
-3. **Peta di 07** — tombol ke Google Maps saja, embed iframe, atau gambar peta statis bergaya brand?
-4. **Bahasa** — pertahankan campuran sekarang, atau seragamkan?
-
-Pertanyaan-pertanyaan ini sempat diajukan tapi sesi berakhir sebelum dijawab.

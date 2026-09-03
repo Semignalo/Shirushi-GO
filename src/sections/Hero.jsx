@@ -1,9 +1,16 @@
 import { Fragment, useEffect, useRef } from 'react'
 import { motion } from 'motion/react'
+import { ChevronDown } from 'lucide-react'
 import { useCountdown } from '../hooks/useCountdown.js'
 import { EVENT_DATE, COPY } from '../config.js'
 
 const EASE = [0.22, 1, 0.36, 1]
+
+const dateLabel = new Date(EVENT_DATE).toLocaleDateString('id-ID', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
 
 const stagger = (delayChildren = 0, staggerChildren = 0.09) => ({
   hidden: {},
@@ -41,15 +48,17 @@ export default function Hero({ ref, active }) {
       </div>
 
       <motion.div className="hero-top" initial="hidden" animate="visible" variants={stagger(0.1, 0.07)}>
-        <motion.div className="hero-date" variants={stagger()}>
-          <motion.span variants={riseIn}>{hero.dateDay}</motion.span>
-          <motion.span variants={riseIn}>{hero.dateMonth}</motion.span>
-          <motion.span variants={riseIn}>{hero.dateYear}</motion.span>
+        <motion.div className="hero-date" variants={stagger()} aria-label={dateLabel}>
+          <motion.span variants={riseIn} aria-hidden="true">{hero.dateDay}</motion.span>
+          <motion.span variants={riseIn} aria-hidden="true">{hero.dateMonth}</motion.span>
+          <motion.span variants={riseIn} aria-hidden="true">{hero.dateYear}</motion.span>
         </motion.div>
         <motion.img className="hero-logo" src="/logo.png" alt="Shirushi" variants={riseIn} />
       </motion.div>
 
       <motion.div className="hero-bottom" initial="hidden" animate="visible" variants={stagger(0.3, 0.1)}>
+        <motion.span className="hero-eyebrow" variants={riseIn}>{hero.eyebrow}</motion.span>
+
         <div className="hero-title-block">
           <span className="accent-bar" />
           <h1>
@@ -61,7 +70,10 @@ export default function Hero({ ref, active }) {
             ))}
           </h1>
         </div>
-        <motion.p className="hero-quote" variants={riseIn}>{hero.quote}</motion.p>
+
+        <motion.p className="hero-meta" variants={riseIn}>
+          {hero.meta.time} · {hero.meta.venue}
+        </motion.p>
 
         <motion.div className="countdown" variants={stagger(0, 0.08)}>
           <motion.div className="countdown-item" variants={riseIn}><span>{days}</span><small>d</small></motion.div>
@@ -70,7 +82,10 @@ export default function Hero({ ref, active }) {
           <motion.div className="countdown-item" variants={riseIn}><span>{seconds}</span><small>s</small></motion.div>
         </motion.div>
 
-        <motion.p className="hero-footer" variants={riseIn}>{hero.footer}</motion.p>
+        <motion.div className="hero-scroll-hint" variants={riseIn}>
+          <span>{hero.footer}</span>
+          <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" />
+        </motion.div>
       </motion.div>
     </section>
   )

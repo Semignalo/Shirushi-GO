@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-09-03T03:35:54.582Z",
+        "reason": "pre-existing project font token (--sans Inter for body text), documented in CLAUDE.md design system, predates this session's edit — only touched the Noto Serif weight list on the same import line"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "hero-scroll-bounce",
+        "createdAt": "2026-09-03T03:40:41.079Z",
+        "reason": "name-only match: keyframe timing-function is ease-in-out (a gentle translateY 0->6->0 nudge for a scroll-down chevron affordance), not an actual spring/elastic overshoot curve — matches the existing location-heartbeat idle-pulse pattern already in this file"
+      }
+    ]
+  }
+}

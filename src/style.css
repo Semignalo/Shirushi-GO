@@ -41,9 +41,11 @@ html, body {
    This used to be `proximity`, because #showcase was a ~5-screen section
    pinned with `position: sticky`: mandatory would force-settle any gesture
    that ended mid-stack, yanking the guest back to #intro or on to #form in
-   the middle of the card animation. #showcase now pages its cards inside its
-   own nested scroller and is 100dvh like the rest, so there is no longer a
-   mid-section position to be yanked out of.
+   the middle of the card animation. #showcase is still that tall pinned
+   section, but it now carries one invisible `.showcase-snap-stop` per card
+   (see that rule below), so every position a gesture can settle in is a real
+   card resting point instead of an arbitrary mid-stack offset. The nested
+   scroller this comment used to describe was abandoned — see .showcase-snap-stop.
 
    #form is the one target that can outgrow the viewport (the Instagram Story
    card appears below it after RSVP). That is handled by the spec rather than
@@ -145,6 +147,18 @@ body::after {
   box-shadow: 0 0 60px rgba(0, 0, 0, .5);
 }
 
+/* Eyebrow kecil di atas judul section. Tipografinya identik di semua section
+   baru (dan sejajar dengan .form-eyebrow / .showcase-eyebrow yang sudah ada);
+   hanya warnanya yang ditentukan per-section, karena latarnya terang-gelap
+   bergantian. */
+.section-eyebrow {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: .68rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
 .panel {
   position: relative;
   z-index: 0;
@@ -198,6 +212,15 @@ body::after {
 .hero-logo { width: 46px; opacity: .95; }
 
 .hero-bottom { display: flex; flex-direction: column; gap: 14px; max-width: 620px; }
+.hero-eyebrow {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(1.05rem, 5.5vw, 1.35rem);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--cream);
+}
 .hero-title-block { position: relative; padding-left: 20px; }
 .accent-bar {
   position: absolute;
@@ -218,11 +241,10 @@ body::after {
   letter-spacing: -.01em;
 }
 .hero-title-line { display: inline-block; }
-.hero-quote {
-  font-size: .85rem;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, .85);
-  max-width: 30ch;
+.hero-meta {
+  font-size: .78rem;
+  line-height: 1.4;
+  color: rgba(245, 245, 240, .82);
 }
 .countdown {
   display: flex;
@@ -238,16 +260,80 @@ body::after {
   font-variant-numeric: tabular-nums;
   opacity: 1;
 }
-.hero-footer {
-  font-size: .72rem;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, .65);
-  white-space: pre-line;
+.hero-scroll-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   margin-top: 8px;
+  color: rgba(255, 255, 255, .65);
+}
+.hero-scroll-hint span { font-size: .72rem; line-height: 1.4; }
+.hero-scroll-hint svg { animation: hero-scroll-bounce 1.8s ease-in-out infinite; }
+@keyframes hero-scroll-bounce {
+  0%, 100% { transform: translateY(0); opacity: .5; }
+  50% { transform: translateY(6px); opacity: 1; }
 }
 
 /* ==========================================================
-   2. INTRO — brand banner directly under the hero, fixed to one
+   2. HIGHLIGHTS — "What awaits you". Isinya APA YANG TERJADI HARI
+   ITU (doorprize, workshop, dst), bukan daftar layanan — layanan
+   punya section sendiri di 6. SHOWCASE. Pembedaan ini disengaja;
+   kalau dua-duanya jadi daftar penawaran, halaman terasa mengulang.
+   ========================================================== */
+#highlights {
+  flex-direction: column;
+  justify-content: center;
+  padding: max(40px, env(safe-area-inset-top)) var(--pad) max(40px, env(safe-area-inset-bottom));
+  background: var(--cream);
+  color: var(--brand-green);
+}
+#highlights .section-eyebrow { color: rgba(63, 107, 57, .7); }
+.highlights-inner { display: flex; flex-direction: column; gap: 28px; width: 100%; }
+.highlights-head { display: flex; flex-direction: column; gap: 10px; }
+.highlights-title {
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 7vw, 2rem);
+  line-height: 1.12;
+  font-weight: 300;
+  color: var(--brand-green);
+  max-width: 16ch;
+}
+.highlights-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.highlights-item { display: flex; align-items: flex-start; gap: 14px; }
+.highlights-index {
+  flex-shrink: 0;
+  padding-top: 3px;
+  font-family: var(--serif);
+  font-size: .8rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+.highlights-text { display: flex; flex-direction: column; gap: 4px; }
+.highlights-item-title {
+  font-family: var(--serif);
+  font-size: 1.02rem;
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--brand-green);
+}
+.highlights-item-caption {
+  font-size: .78rem;
+  line-height: 1.5;
+  color: rgba(63, 107, 57, .75);
+  max-width: 34ch;
+}
+
+/* ==========================================================
+   3. INTRO — jembatan brand sebelum 4. SHOWCASE, fixed to one
    screen. Art (orchid/leaf/bloom) is free to run large and bleed
    off the edges — only the two text blocks get margin, so copy
    stays readable while the plants stay dominant.
@@ -356,7 +442,7 @@ body::after {
 }
 
 /* ==========================================================
-   3. SHOWCASE — layanan & portfolio. A tall wrapper whose inner
+   4. SHOWCASE — layanan & portfolio. A tall wrapper whose inner
    .showcase-pin sticks for the whole ride, so the cards stack over
    one another as the guest scrolls rather than scrolling past.
    Height is derived from --cards × --card-scroll (both set inline
@@ -544,20 +630,29 @@ body::after {
 }
 
 /* ==========================================================
-   4. FORM — RSVP (name + WhatsApp) posting to a Google Sheet,
+   5. FORM — RSVP (name + WhatsApp) posting to a Google Sheet,
    followed by a personalized Instagram Story card once the guest
    submits. Content-sized, not locked to 100dvh, since its height
    changes with error text, the on-screen keyboard, and the story
    result appearing below the form.
+   Latar TERANG (bukan hijau gelap seperti section lain) — RSVP
+   berdiri sendiri dengan bobot lebih, dan membawa recap tanggal +
+   lokasi (dulu isi section Closing yang sekarang sudah dihapus).
+   Karena section ini sekarang satu-satunya yang cream sekaligus
+   membawa form, hampir semua warna di bawah sengaja dibalik dari
+   versi gelapnya — jangan reuse token rgba(255,255,255,*) yang
+   diwariskan dari draft lama.
    ========================================================== */
 #form {
   position: relative;
-  background: var(--green-800);
-  color: var(--cream);
-  padding: 72px var(--pad);
+  background: var(--cream);
+  color: var(--brand-green);
+  padding: max(32px, env(safe-area-inset-top)) var(--pad) max(32px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100dvh;
   scroll-snap-align: start;
 }
 .form-header { display: flex; flex-direction: column; gap: 10px; text-align: center; }
@@ -573,15 +668,213 @@ body::after {
   font-family: var(--serif);
   font-size: clamp(1.7rem, 8vw, 2.2rem);
   line-height: 1.1;
-  color: var(--white);
+  color: var(--green-900);
 }
 .form-subtitle {
   font-size: .85rem;
   line-height: 1.5;
-  color: rgba(255, 255, 255, .75);
+  color: rgba(20, 35, 27, .68);
   max-width: 34ch;
   margin: 0 auto;
 }
+
+/* Recap tanggal/waktu/lokasi — sengaja TIDAK dikotakkan (tidak ada background/
+   border pemisah) supaya terasa sebagai lanjutan alami dari RSVP, bukan blok
+   informasi terpisah. Ditaruh SETELAH form (bukan sebelum) sesuai urutan yang
+   diminta: isi RSVP dulu, baru lihat detail acara di bawahnya. */
+.form-recap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.recap-eyebrow {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: .68rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.recap-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.recap-label {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: .62rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(63, 107, 57, .65);
+}
+.recap-value {
+  font-family: var(--serif);
+  font-size: .92rem;
+  color: var(--brand-green);
+  text-align: right;
+}
+/* Widget LocationMap — kartu kecil interaktif (tilt on mouse) yang
+   menampilkan PETA ASLI (ubin OpenStreetMap di sekitar koordinat venue)
+   sebagai preview SEJAK AWAL, tidak lagi disembunyikan sampai diketuk.
+   Ketuk cuma memperbesar kartu untuk membaca koordinat + tombol
+   "Buka di Maps" — peta itu sendiri sudah kelihatan dari awal. */
+.location-map {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  perspective: 1000px;
+  border-radius: 16px;
+}
+/* Denyut halus di shadow (bukan konten kartu) supaya kartu terasa bisa
+   ditekan tanpa perlu teks "ketuk untuk perbesar" lagi (sudah dihapus atas
+   permintaan user). Ditaruh di WRAPPER .location-map, bukan .location-map-card
+   — .location-map-card punya overflow:hidden untuk mengklip mosaic ubin peta,
+   dan overflow:hidden pada elemen yang sama akan ikut memotong box-shadow-nya
+   sendiri di tepi radius. Berhenti berdenyut begitu kartu diperbesar (sudah
+   jelas interaktif, tidak perlu ajakan lagi) — lihat class `.is-idle` di JSX.
+   `tipis` = opacity rendah + sebaran kecil; durasi lambat biar terasa seperti
+   detak, bukan kedipan. Otomatis diredam oleh rule reduced-motion global di
+   atas file ini (animation-iteration-count dipaksa 1). */
+.location-map.is-idle {
+  animation: location-heartbeat 2.4s ease-out infinite;
+}
+@keyframes location-heartbeat {
+  0% { box-shadow: 0 0 0 0 rgba(163, 146, 74, .3); }
+  60% { box-shadow: 0 0 0 13px rgba(163, 146, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(163, 146, 74, 0); }
+}
+.location-map-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .55);
+  border: 1px solid rgba(63, 107, 57, .18);
+}
+/* Tint rata (bukan gradient diagonal lagi) di atas ubin yang sudah
+   di-grayscale (lihat .location-tile) — dua-duanya sama-sama bikin peta
+   berwarna-warni penuh label jadi terasa seperti siluet bertema hijau,
+   bukan peta jalan biasa. mix-blend-mode: color mengambil hue/saturation
+   dari background ini tapi mempertahankan lightness asli ubin, jadi bentuk
+   jalan/gedung tetap kebaca sebagai bentuk terang-gelap. */
+.location-map-gradient {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--brand-green);
+  opacity: .3;
+  mix-blend-mode: color;
+}
+/* Ubin 3×3 (768×768px total) dipusatkan lalu diklip oleh overflow:hidden
+   milik .location-map-card — kartu boleh lebih kecil dari mosaic ubinnya,
+   sisanya otomatis terpotong rapi. */
+.location-tiles { position: absolute; inset: 0; overflow: hidden; }
+.location-tiles-grid { position: absolute; top: 50%; left: 50%; width: 768px; height: 768px; transform: translate(-50%, -50%); }
+/* Ubin OSM asli warna-warni & penuh label jalan — grayscale + kontras tinggi
+   di sini melucuti sebagian besar warna itu jadi bentuk terang-gelap saja
+   (siluet), lalu .location-map-gradient di atasnya menutup sisa warna
+   dengan tint hijau rata. Nama jalan/tulisan kecil tidak bisa benar-benar
+   dihapus (ini gambar raster, bukan peta vektor yang bisa dikontrol
+   layer-nya) — tapi begitu di-grayscale+tint, teksnya melebur jadi abu-abu
+   pudar yang tidak lagi terasa "ramai", bukan dihilangkan sepenuhnya. */
+.location-tile {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  display: block;
+  /* `brightness()` di sini pernah dicoba lebih tinggi untuk "membersihkan"
+     peta, tapi hasilnya kebalik: area terang (jalan, latar) malah hilang
+     duluan jadi putih polos, sementara teks (yang gelap) tetap kebaca —
+     persis kebalikan dari yang diinginkan. `blur()` kecil di sini yang
+     benar-benar melakukan tugasnya: teks kecil jadi kabur tak terbaca,
+     sementara bentuk jalan/blok bangunan (areanya lebih besar) tetap utuh
+     sebagai siluet. */
+  filter: grayscale(1) contrast(1.15) blur(1.8px);
+}
+.location-tiles-placeholder {
+  position: absolute;
+  inset: 0;
+  background: rgba(63, 107, 57, .08);
+  animation: location-tiles-pulse 1.6s ease-in-out infinite;
+}
+@keyframes location-tiles-pulse {
+  0%, 100% { opacity: .5; }
+  50% { opacity: .85; }
+}
+
+.location-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 8px rgba(163, 146, 74, .45));
+}
+.location-map-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(0deg, var(--cream), transparent 55%);
+  opacity: .6;
+}
+/* Wajib secara lisensi selama masih pakai ubin gratis OpenStreetMap
+   (ODbL mensyaratkan atribusi) — jangan dihapus tanpa mengganti sumber peta. */
+.location-attribution {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  z-index: 1;
+  font-size: .56rem;
+  color: rgba(20, 35, 27, .5);
+  background: rgba(245, 245, 240, .65);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* Satu-satunya jalan keluar fungsional dari widget ini — hanya tampil saat
+   kartu diperbesar (beda dari peta di baliknya, yang sekarang selalu
+   tampil). Sengaja ditaruh di .location-map-content (layer konten asli,
+   z-index paling atas), bukan ditumpuk di atas ubin peta langsung —
+   percobaan pertama begitu gagal karena elemen lain di layer peta
+   diam-diam menangkap klik duluan. stopPropagation di JSX tetap dipakai
+   supaya tidak ikut men-toggle collapse kartu. */
+.location-open-maps {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--green-900);
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: .68rem;
+  text-decoration: none;
+}
+.location-map-content {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 16px;
+}
+.location-map-icon { color: var(--gold); }
+.location-bottom { display: flex; flex-direction: column; gap: 3px; }
+.location-title {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: .92rem;
+  color: var(--green-900);
+}
+.location-coords {
+  font-family: var(--sans);
+  font-size: .7rem;
+  color: rgba(20, 35, 27, .55);
+}
+.location-underline {
+  height: 1px;
+  background: linear-gradient(90deg, rgba(163, 146, 74, .5), rgba(163, 146, 74, .25), transparent);
+  transform-origin: left;
+}
+
 
 .rsvp-form { display: flex; flex-direction: column; gap: 18px; }
 
@@ -590,9 +883,9 @@ body::after {
   width: 100%;
   padding: 22px 16px 10px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, .18);
-  background: rgba(255, 255, 255, .08);
-  color: var(--white);
+  border: 1px solid rgba(63, 107, 57, .22);
+  background: rgba(255, 255, 255, .7);
+  color: var(--green-900);
   font-family: var(--sans);
   font-size: .95rem;
 }
@@ -603,7 +896,7 @@ body::after {
   left: 16px;
   top: 18px;
   font-size: .95rem;
-  color: rgba(255, 255, 255, .55);
+  color: rgba(63, 107, 57, .55);
   pointer-events: none;
   transition: top .2s var(--ease), font-size .2s var(--ease), color .2s var(--ease);
 }
@@ -649,7 +942,7 @@ body::after {
 .form-error {
   min-height: 1.2em;
   font-size: .78rem;
-  color: #e8c98a;
+  color: #a5432c;
   text-align: center;
 }
 
@@ -661,8 +954,8 @@ body::after {
   text-align: center;
 }
 .form-success-icon { width: 40px; height: 40px; color: var(--gold); }
-.form-success h3 { font-family: var(--serif); font-size: 1.4rem; color: var(--white); }
-.form-success p { font-size: .85rem; color: rgba(255, 255, 255, .75); max-width: 32ch; }
+.form-success h3 { font-family: var(--serif); font-size: 1.4rem; color: var(--green-900); }
+.form-success p { font-size: .85rem; color: rgba(20, 35, 27, .68); max-width: 32ch; }
 
 .story-card {
   margin-top: 12px;
@@ -677,7 +970,7 @@ body::after {
   font-weight: 600;
   font-size: .78rem;
   letter-spacing: .04em;
-  color: rgba(255, 255, 255, .7);
+  color: rgba(20, 35, 27, .65);
 }
 .story-preview {
   width: 100%;
@@ -685,8 +978,8 @@ body::after {
   aspect-ratio: 9 / 16;
   border-radius: 18px;
   overflow: hidden;
-  background: rgba(255, 255, 255, .06);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+  background: rgba(20, 35, 27, .06);
+  box-shadow: 0 12px 30px rgba(20, 35, 27, .18);
 }
 .story-preview[data-loading="true"] { animation: story-pulse 1.4s ease-in-out infinite; }
 .story-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -713,13 +1006,21 @@ body::after {
   :root { --pad: 5vw; }
 
   .hero-top { padding-bottom: 4px; }
-  .hero-bottom { gap: 8px; }
-  .hero-title-block h1 { font-size: clamp(1.5rem, 7vw, 2rem); }
-  .hero-quote { font-size: .78rem; line-height: 1.35; }
-  .countdown { margin-top: 8px; }
+  .hero-bottom { gap: 6px; }
+  .hero-title-block h1 { font-size: clamp(1.4rem, 6.5vw, 1.9rem); }
+  .hero-eyebrow { font-size: .92rem; }
+  .hero-meta { font-size: .7rem; }
+  .countdown { margin-top: 6px; }
   .countdown-item span,
   .countdown-item small { font-size: 1.05rem; }
-  .hero-footer { font-size: .75rem; line-height: 1.3; margin-top: 4px; }
+  .hero-scroll-hint { margin-top: 2px; }
+  .hero-scroll-hint svg { width: 18px; height: 18px; }
+
+  .highlights-inner { gap: 18px; }
+  .highlights-title { font-size: clamp(1.25rem, 6vw, 1.6rem); }
+  .highlights-list { gap: 13px; }
+  .highlights-item-title { font-size: .94rem; }
+  .highlights-item-caption { font-size: .72rem; line-height: 1.35; }
 
   .intro-wordmark { font-size: clamp(1.4rem, 8vw, 1.9rem); }
   .intro-tagline { margin-top: 6px; font-size: .56rem; line-height: 1.35; }
@@ -731,8 +1032,15 @@ body::after {
   .showcase-card-title { font-size: clamp(1.05rem, 5vw, 1.3rem); }
   .showcase-card-caption { font-size: .72rem; line-height: 1.35; }
 
-  #form { padding: 40px var(--pad); gap: 22px; }
+  #form { padding: 22px var(--pad); gap: 12px; }
+  .form-header { gap: 6px; }
   .form-title { font-size: clamp(1.4rem, 7vw, 1.8rem); }
+  .rsvp-form { gap: 12px; }
+  .field input { padding: 18px 14px 8px; }
+  .form-recap { gap: 8px; }
+  .location-map-content { padding: 8px 10px; }
+  .location-coords { font-size: .64rem; }
+  .location-attribution { font-size: .5rem; left: 6px; bottom: 4px; }
   .story-preview { max-width: 200px; }
 }
 

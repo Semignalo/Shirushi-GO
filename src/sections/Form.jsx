@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { CheckCircle2, Download, Share2 } from 'lucide-react'
 import { COPY, RSVP_ENDPOINT } from '../config.js'
 import { generateStoryImage } from '../lib/storyImage.js'
+import { LocationMap } from '../components/LocationMap.jsx'
 
 const EASE = [0.22, 1, 0.36, 1]
 
@@ -168,6 +169,34 @@ export default function Form() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <motion.div
+        className="form-recap"
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.4 }}
+        variants={stagger(0.1, 0.08)}
+      >
+        <motion.span className="recap-eyebrow" variants={riseIn}>{copy.recap.eyebrow}</motion.span>
+
+        <motion.div className="recap-row" variants={riseIn}>
+          <span className="recap-label">Tanggal</span>
+          <span className="recap-value">{copy.recap.dateLabel}</span>
+        </motion.div>
+        <motion.div className="recap-row" variants={riseIn}>
+          <span className="recap-label">Waktu</span>
+          <span className="recap-value">{copy.recap.timeLabel}</span>
+        </motion.div>
+
+        <motion.div variants={riseIn}>
+          <LocationMap
+            location={copy.recap.venue}
+            latitude={copy.recap.latitude}
+            longitude={copy.recap.longitude}
+            mapsUrl={copy.recap.mapsUrl}
+          />
+        </motion.div>
+      </motion.div>
     </section>
   )
 }
