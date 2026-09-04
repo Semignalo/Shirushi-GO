@@ -4,7 +4,7 @@ export const EVENT_DATE = '2026-10-31T09:00:00+07:00'
 
 // Setelah Google Sheet + Apps Script Web App dibuat, tempel URL-nya di sini.
 // Selama masih kosong, form RSVP jalan di "mode demo" (payload cuma di-log ke console).
-export const RSVP_ENDPOINT = ''
+export const RSVP_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwz8ednN0YF81gsQMP6pOwdDi4CzTwdQCpKRPYbZYq-znDxuYW_WXiZwx8k_d9MnDU5/exec'
 
 export const COPY = {
   // 01 — Hero. Sampul undangan: sapaan, nama acara, countdown, + waktu/tempat
@@ -21,26 +21,21 @@ export const COPY = {
   },
   // 02 — What awaits you. Sengaja soal APA YANG TERJADI HARI ITU, bukan
   // daftar layanan — layanan punya section sendiri (showcase, 04).
-  // ⚠️ DUMMY — semua acara di bawah masih karangan.
   highlights: {
     eyebrow: 'What Awaits You',
-    title: 'Yang menantimu hari itu.',
+    title: 'A Little Something\nFor Your Visit',
     items: [
       {
         title: 'Free Plant',
-        caption: 'Satu tanaman untuk 50 tamu pertama. Bawa pulang, rawat di rumah.'
+        caption: 'Share your invitation poster, dan dapatkan satu tanaman untuk dibawa pulang.'
       },
       {
         title: 'Orchid Workshop',
-        caption: 'Sesi singkat merawat anggrek, langsung dari grower kami.'
+        caption: 'Belajar merawat anggrek langsung bersama grower Shirushi.'
       },
       {
         title: 'Doorprize',
-        caption: 'Diundi siang hari. Hadiah utamanya anggrek hasil cross-breeding kami sendiri.'
-      },
-      {
-        title: 'Live Acoustic',
-        caption: 'Musik pelan sepanjang acara, biar betah berlama-lama di antara tanaman.'
+        caption: 'Anggrek hasil cross-breeding Shirushi menjadi hadiah utama untuk satu tamu.'
       }
     ]
   },
@@ -123,25 +118,32 @@ export const COPY = {
     successMessage: 'Terima kasih sudah konfirmasi — sampai ketemu di Grand Opening!',
     errorMessage: 'Gagal mengirim, coba lagi ya.',
     storyTitle: 'Bagikan ke Instagram Story',
+    storyGeneratingLabel: 'Membuat kartu…',
     downloadLabel: 'Download',
     shareLabel: 'Share'
   }
 }
 
 // Kartu Instagram Story yang di-generate setelah RSVP berhasil: template desain
-// (dari user, taruh di public/images/story-template.png) + nama tamu di-overlay.
-// Posisi/ukuran di bawah ini tebakan awal — tinggal disesuaikan begitu file
-// desain final sudah ada, tidak perlu ubah kode lain.
+// final "Hi ___ We'd love to welcome you to Grand Opening SHIRUSHI" (dari
+// /Users/stefanuslo/Projects/Shirushi/1x/Invitation Story.png, di-upscale ke
+// 1080x1920) + nama tamu di-overlay tepat di garis kosong setelah "Hi".
+// Koordinat di bawah BUKAN tebakan — diukur piksel-per-piksel dari file
+// desain (garis bawah ada di x:493–955, y:361 pada kanvas 1080x1920; revisi
+// desain kedua menggeser garis ini ~18px lebih tinggi dari versi pertama
+// karena baris di bawah "Hi" ganti font/tinggi — x-range tetap sama).
 export const STORY_TEMPLATE = {
   src: '/images/story-template.png',
   width: 1080,
   height: 1920,
   name: {
-    x: 540,
-    y: 1500,
-    maxWidth: 900,
-    font: '600 64px Fraunces, Georgia, serif',
-    color: '#f5f5f0',
+    x: 724,
+    y: 352,
+    baseline: 'alphabetic', // teks "duduk" di garis, bukan mengambang di tengah blank
+    maxWidth: 400,
+    minSize: 22,
+    font: '600 50px Fraunces, Georgia, serif',
+    color: '#ffffff',
     align: 'center'
   }
 }

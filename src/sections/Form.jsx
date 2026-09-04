@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { CheckCircle2, Download, Share2 } from 'lucide-react'
+import { CheckCircle2, Download, Loader2, Share2 } from 'lucide-react'
 import { COPY, RSVP_ENDPOINT } from '../config.js'
 import { generateStoryImage } from '../lib/storyImage.js'
 import { LocationMap } from '../components/LocationMap.jsx'
@@ -17,10 +17,6 @@ const stagger = (delayChildren = 0, staggerChildren = 0.09) => ({
   visible: { transition: { delayChildren, staggerChildren } },
 })
 
-function supportsFileShare() {
-  return typeof navigator !== 'undefined' && !!navigator.share && !!navigator.canShare
-}
-
 export default function Form() {
   const copy = COPY.form
   const [values, setValues] = useState({ name: '', phone: '' })
@@ -34,7 +30,12 @@ export default function Form() {
   async function runStoryGeneration(name) {
     setStoryStatus('generating')
     try {
-      const dataUrl = await generateStoryImage(name)
+      // Template-nya kecil (~10KB) jadi generate-nya nyaris instan — tanpa jeda
+      // minimum ini, spinner tidak sempat kelihatan sebelum kartu langsung muncul.
+      const [dataUrl] = await Promise.all([
+        generateStoryImage(name),
+        new Promise((resolve) => setTimeout(resolve, 600)),
+      ])
       setStoryImageUrl(dataUrl)
       setStoryStatus('ready')
     } catch {
@@ -67,13 +68,17 @@ export default function Form() {
         console.log('[RSVP demo mode]', payload)
         await new Promise((resolve) => setTimeout(resolve, 500))
       } else {
-        const res = await fetch(RSVP_ENDPOINT, {
+        // no-cors: Apps Script membalas dengan redirect 302 ke script.googleusercontent.com,
+        // dan sebagian browser gagal membaca ulang response hasil redirect itu lewat mode
+        // 'cors' default meski request aslinya sukses (baris tetap masuk ke sheet, browser
+        // cuma gagal mem-parse response-nya). no-cors melewati validasi itu — response jadi
+        // opaque (data.result tidak bisa dibaca), jadi sukses cukup ditandai fetch tidak throw.
+        await fetch(RSVP_ENDPOINT, {
           method: 'POST',
+          mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload),
         })
-        const data = await res.json()
-        if (data.result !== 'success') throw new Error('RSVP submission failed')
       }
       setStatus('success')
       runStoryGeneration(payload.name)
@@ -130,6 +135,7 @@ export default function Form() {
             </div>
 
             <button type="submit" className="btn-submit" disabled={status === 'submitting'}>
+              {status === 'submitting' && <Loader2 className="btn-spinner" aria-hidden="true" />}
               {status === 'submitting' ? copy.submittingLabel : copy.submitLabel}
             </button>
 
@@ -151,6 +157,12 @@ export default function Form() {
             <div className="story-card">
               <p className="story-card-title">{copy.storyTitle}</p>
               <div className="story-preview" data-loading={storyStatus === 'generating' ? 'true' : 'false'}>
+                {storyStatus === 'generating' && (
+                  <div className="story-loader">
+                    <Loader2 className="story-loader-icon" aria-hidden="true" />
+                    <span>{copy.storyGeneratingLabel}</span>
+                  </div>
+                )}
                 {storyImageUrl && <img src={storyImageUrl} alt="" />}
               </div>
               {storyStatus === 'ready' && (
@@ -158,11 +170,9 @@ export default function Form() {
                   <a className="btn-submit" href={storyImageUrl} download="shirushi-story.png">
                     <Download size={16} aria-hidden="true" /> {copy.downloadLabel}
                   </a>
-                  {supportsFileShare() && (
-                    <button type="button" className="btn-share" onClick={handleShare}>
-                      <Share2 size={16} aria-hidden="true" /> {copy.shareLabel}
-                    </button>
-                  )}
+                  <button type="button" className="btn-share" onClick={handleShare}>
+                    <Share2 size={16} aria-hidden="true" /> {copy.shareLabel}
+                  </button>
                 </div>
               )}
             </div>

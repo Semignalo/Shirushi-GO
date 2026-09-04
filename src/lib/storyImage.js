@@ -42,8 +42,8 @@ export async function generateStoryImage(name) {
 
   ctx.fillStyle = nameStyle.color
   ctx.textAlign = nameStyle.align
-  ctx.textBaseline = 'middle'
-  fitFontSize(ctx, name, nameStyle.font, nameStyle.maxWidth)
+  ctx.textBaseline = nameStyle.baseline || 'middle'
+  fitFontSize(ctx, name, nameStyle.font, nameStyle.maxWidth, nameStyle.minSize)
   ctx.fillText(name, nameStyle.x, nameStyle.y)
 
   return canvas.toDataURL('image/png')

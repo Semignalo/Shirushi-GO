@@ -289,7 +289,34 @@ body::after {
   color: var(--brand-green);
 }
 #highlights .section-eyebrow { color: rgba(63, 107, 57, .7); }
-.highlights-inner { display: flex; flex-direction: column; gap: 28px; width: 100%; }
+.highlights-inner { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 28px; width: 100%; }
+.highlights-lotus {
+  /* % of #highlights, not vw: the mobile-lock stage caps out at
+     --panel-max (520px) on every screen size including desktop, so vw
+     (relative to the real browser viewport) reads far smaller than
+     intended there — % of the panel tracks its actual rendered width. */
+  --lotus-w: clamp(160px, 42%, 220px);
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--lotus-w);
+  height: calc(var(--lotus-w) * 400 / 550);
+  transform-origin: bottom right;
+  transform: translate(8px, 10px) rotate(-7deg);
+  z-index: 0;
+  pointer-events: none;
+  /* The line art is an open path, not a closed shape, so its stroke just
+     stops wherever it stops — sitting flush against the section's bottom
+     edge reads as the line getting cut off there. Fading that sliver out
+     softens it into a dissolve instead. */
+  mask-image: linear-gradient(to top, transparent, #000 12%);
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 12%);
+  /* Matches LOTUS_FADE_MS in Highlights.jsx — the loop fades out, resets
+     to its blank frame while invisible, then fades back in and redraws,
+     so the line is always whole or hidden and never caught mid-erase. */
+  transition: opacity 900ms ease;
+}
+.highlights-lotus.is-fading { opacity: 0; }
 .highlights-head { display: flex; flex-direction: column; gap: 10px; }
 .highlights-title {
   font-family: var(--serif);
@@ -297,7 +324,7 @@ body::after {
   line-height: 1.12;
   font-weight: 300;
   color: var(--brand-green);
-  max-width: 16ch;
+  white-space: pre-line;
 }
 .highlights-list {
   list-style: none;
@@ -924,6 +951,7 @@ body::after {
   text-decoration: none;
 }
 .btn-submit:disabled { opacity: .6; cursor: default; }
+.btn-spinner { width: 16px; height: 16px; animation: story-spin .9s linear infinite; }
 
 .btn-share {
   display: inline-flex;
@@ -980,13 +1008,21 @@ body::after {
   overflow: hidden;
   background: rgba(20, 35, 27, .06);
   box-shadow: 0 12px 30px rgba(20, 35, 27, .18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.story-preview[data-loading="true"] { animation: story-pulse 1.4s ease-in-out infinite; }
 .story-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
-@keyframes story-pulse {
-  0%, 100% { opacity: .5; }
-  50% { opacity: .9; }
+.story-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: rgba(20, 35, 27, .55);
 }
+.story-loader-icon { width: 26px; height: 26px; color: var(--gold); animation: story-spin .9s linear infinite; }
+.story-loader span { font-family: var(--sans); font-size: .72rem; letter-spacing: .02em; }
+@keyframes story-spin { to { transform: rotate(360deg); } }
 .story-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
 /* ==========================================================
@@ -1017,6 +1053,7 @@ body::after {
   .hero-scroll-hint svg { width: 18px; height: 18px; }
 
   .highlights-inner { gap: 18px; }
+  .highlights-lotus { --lotus-w: clamp(130px, 36%, 180px); }
   .highlights-title { font-size: clamp(1.25rem, 6vw, 1.6rem); }
   .highlights-list { gap: 13px; }
   .highlights-item-title { font-size: .94rem; }
